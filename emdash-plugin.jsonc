@@ -1,0 +1,108 @@
+// LOCAL REVIEW IDENTITY ONLY. Replace publisher and confirm security contact before publication.
+{
+  "$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+  "slug": "quixmail",
+  "name": "QuixMail",
+  "publisher": "did:web:quixmail.invalid",
+  "license": "MIT",
+  "author": {
+    "name": "Webtaculos",
+  },
+  "security": {
+    "url": "https://github.com/alexandru-b/QuixMail/security/advisories/new",
+  },
+  "repo": "https://github.com/alexandru-b/QuixMail",
+  "description": "Reliable Email Delivery for EmDash. Five HTTPS providers, private logs and conservative backup delivery.",
+  "keywords": ["email", "transactional", "privacy"],
+  "capabilities": ["hooks.email-transport:register", "network:request"],
+  "allowedHosts": [
+    "api.resend.com",
+    "api.brevo.com",
+    "api.sendgrid.com",
+    "api.mailgun.net",
+    "api.eu.mailgun.net",
+    "api.postmarkapp.com",
+    "cloudflare-dns.com",
+  ],
+  "storage": {
+    "attempts": {
+      "indexes": ["timestamp", "status", ["status", "timestamp"]],
+    },
+  },
+  "admin": {
+    "pages": [
+      {
+        "path": "/overview",
+        "label": "QuixMail",
+        "icon": "mail",
+      },
+      {
+        "path": "/setup",
+        "label": "Setup & providers",
+        "icon": "settings",
+      },
+      {
+        "path": "/test",
+        "label": "Send test email",
+        "icon": "send",
+      },
+      {
+        "path": "/logs",
+        "label": "Email logs",
+        "icon": "list",
+      },
+      {
+        "path": "/diagnostics",
+        "label": "Diagnostics",
+        "icon": "search",
+      },
+    ],
+    "settingsSchema": {
+      "primary_resend_key": {
+        "type": "secret",
+        "label": "Primary Resend API credential",
+      },
+      "primary_brevo_key": {
+        "type": "secret",
+        "label": "Primary Brevo API credential",
+      },
+      "primary_sendgrid_key": {
+        "type": "secret",
+        "label": "Primary Sendgrid API credential",
+      },
+      "primary_mailgun_key": {
+        "type": "secret",
+        "label": "Primary Mailgun API credential",
+      },
+      "primary_postmark_key": {
+        "type": "secret",
+        "label": "Primary Postmark API credential",
+      },
+      "backup_resend_key": {
+        "type": "secret",
+        "label": "Backup Resend API credential",
+      },
+      "backup_brevo_key": {
+        "type": "secret",
+        "label": "Backup Brevo API credential",
+      },
+      "backup_sendgrid_key": {
+        "type": "secret",
+        "label": "Backup Sendgrid API credential",
+      },
+      "backup_mailgun_key": {
+        "type": "secret",
+        "label": "Backup Mailgun API credential",
+      },
+      "backup_postmark_key": {
+        "type": "secret",
+        "label": "Backup Postmark API credential",
+      },
+    },
+  },
+  "release": {
+    "requires": {
+      "env:emdash": "1.3.1",
+    },
+  },
+}

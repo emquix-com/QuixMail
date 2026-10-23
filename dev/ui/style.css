@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@cloudflare/kumo/styles";
+@source "../../node_modules/@emdash-cms/blocks/dist";
+@source "../../node_modules/@cloudflare/kumo/dist";
+html {
+  font-family: system-ui, sans-serif;
+  color: #202124;
+  background: #f8f9fb;
+}
+main {
+  display: flex;
+  min-height: 100vh;
+}
+aside {
+  width: 205px;
+  flex: none;
+  padding: 32px 24px;
+  border-right: 1px solid #dfe3e8;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  background: white;
+}
+aside strong {
+  font-size: 24px;
+}
+aside span {
+  border-left: 3px solid #175e53;
+  padding-left: 12px;
+  font-weight: 600;
+}
+aside small {
+  color: #667085;
+  line-height: 1.7;
+  margin-top: auto;
+}
+article {
+  max-width: 1120px;
+  width: 100%;
+  padding: 34px 42px;
+}
+footer {
+  border-top: 1px solid #e5e7eb;
+  color: #667085;
+  font-size: 12px;
+  margin-top: 30px;
+  padding-top: 18px;
+}
+@media (max-width: 700px) {
+  aside {
+    display: none;
+  }
+  article {
+    padding: 20px;
+  }
+}

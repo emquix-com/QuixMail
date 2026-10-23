@@ -1,0 +1,83 @@
+{
+  "blocks": [
+    {
+      "type": "header",
+      "text": "QuixMail"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Dashboard",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/overview"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Setup & providers",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/setup"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Send test",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/test"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Logs",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/logs"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Diagnostics",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/diagnostics"
+          }
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "text": "Send a test email"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "label": "Test primary",
+          "action_id": "primary:step",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "label": "Test backup",
+          "action_id": "backup:step",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": "After a direct provider test, test the active EmDash transport in Settings → Email. If QuixMail is not selected there, that test will exercise a different transport."
+    }
+  ]
+}

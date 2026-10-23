@@ -1,0 +1,149 @@
+{
+  "blocks": [
+    {
+      "type": "header",
+      "text": "QuixMail"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Dashboard",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/overview"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Setup & providers",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/setup"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Send test",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/test"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Logs",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/logs"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Diagnostics",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/diagnostics"
+          }
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "text": "DNS & sender diagnostics"
+    },
+    {
+      "type": "section",
+      "text": "Copy DNS records and the DKIM selector from your provider. These read-only checks use Cloudflare DNS over HTTPS. Presence alone cannot verify SPF authorization, DKIM signing, DMARC alignment, or deliverability."
+    },
+    {
+      "type": "form",
+      "fields": [
+        {
+          "type": "text_input",
+          "action_id": "domain",
+          "label": "Sender domain"
+        },
+        {
+          "type": "text_input",
+          "action_id": "selector",
+          "label": "Exact DKIM selector (optional; never guessed)"
+        }
+      ],
+      "submit": {
+        "label": "Check public DNS",
+        "action_id": "dns"
+      }
+    },
+    {
+      "type": "section",
+      "text": "SPF has a 10 DNS-lookup evaluation limit and must cover the envelope sender. Avoid multiple SPF policies. DKIM must match the provider’s selector and key. DMARC depends on aligned SPF or DKIM. DNS changes may take time to propagate. Provider verification status: not queried; check your provider dashboard."
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Resend domain setup",
+          "target": {
+            "kind": "external",
+            "url": "https://resend.com/docs/dashboard/domains/introduction"
+          }
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Brevo domain setup",
+          "target": {
+            "kind": "external",
+            "url": "https://help.brevo.com/hc/en-us/articles/115000165464"
+          }
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "SendGrid domain setup",
+          "target": {
+            "kind": "external",
+            "url": "https://www.twilio.com/docs/sendgrid/ui/sending-email/sender-verification"
+          }
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Mailgun domain setup",
+          "target": {
+            "kind": "external",
+            "url": "https://documentation.mailgun.com/docs/mailgun/user-manual/domains/domains"
+          }
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Postmark domain setup",
+          "target": {
+            "kind": "external",
+            "url": "https://postmarkapp.com/support/article/1000-how-do-i-add-and-verify-a-domain"
+          }
+        }
+      ]
+    }
+  ]
+}

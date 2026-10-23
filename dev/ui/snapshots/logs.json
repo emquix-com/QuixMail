@@ -1,0 +1,234 @@
+{
+  "blocks": [
+    {
+      "type": "header",
+      "text": "QuixMail"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Dashboard",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/overview"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Setup & providers",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/setup"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Send test",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/test"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Logs",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/logs"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Diagnostics",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/diagnostics"
+          }
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "text": "Email attempt logs"
+    },
+    {
+      "type": "form",
+      "fields": [
+        {
+          "type": "select",
+          "action_id": "status",
+          "label": "Attempt status",
+          "initial_value": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": "All attempts"
+            },
+            {
+              "value": "Accepted",
+              "label": "Accepted"
+            },
+            {
+              "value": "Rejected",
+              "label": "Rejected"
+            },
+            {
+              "value": "Failed temporarily",
+              "label": "Failed temporarily"
+            },
+            {
+              "value": "Failed permanently",
+              "label": "Failed permanently"
+            },
+            {
+              "value": "Delivery outcome unknown",
+              "label": "Delivery outcome unknown"
+            }
+          ]
+        }
+      ],
+      "submit": {
+        "label": "Filter",
+        "action_id": "logs-filter"
+      }
+    },
+    {
+      "type": "table",
+      "columns": [
+        {
+          "key": "timestamp",
+          "label": "Time (UTC)"
+        },
+        {
+          "key": "recipientDomain",
+          "label": "Recipient domain"
+        },
+        {
+          "key": "source",
+          "label": "Source"
+        },
+        {
+          "key": "provider",
+          "label": "Provider"
+        },
+        {
+          "key": "status",
+          "label": "Attempt"
+        },
+        {
+          "key": "category",
+          "label": "Error category"
+        },
+        {
+          "key": "code",
+          "label": "HTTP"
+        },
+        {
+          "key": "messageId",
+          "label": "Provider ID"
+        },
+        {
+          "key": "fallbackAttempted",
+          "label": "Backup attempted"
+        },
+        {
+          "key": "finalOutcome",
+          "label": "Final outcome"
+        }
+      ],
+      "rows": [
+        {
+          "timestamp": "2026-10-23T14:51:40.862Z",
+          "recipientDomain": "example.com",
+          "recipientCount": 2,
+          "source": "contact-form",
+          "correlationId": "5704512d-4dff-4cd3-aa0b-6c611a361bf1",
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "finalOutcome": "Accepted",
+          "status": "Accepted",
+          "safeFallback": false,
+          "code": 200,
+          "messageId": "node-provider-id"
+        },
+        {
+          "timestamp": "2026-10-23T14:51:40.824Z",
+          "recipientDomain": "example.com",
+          "recipientCount": 1,
+          "source": "admin",
+          "correlationId": "ebf966ef-fd46-4832-a23d-9ac5ef8ba37f",
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "finalOutcome": "Accepted",
+          "status": "Accepted",
+          "safeFallback": false,
+          "code": 200,
+          "messageId": "node-provider-id"
+        },
+        {
+          "timestamp": "2026-10-23T14:51:40.718Z",
+          "recipientDomain": "example.com",
+          "recipientCount": 1,
+          "source": "system",
+          "correlationId": "78fc6158-fe06-46e9-a387-18b5e02fef4b",
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "finalOutcome": "Accepted",
+          "status": "Accepted",
+          "safeFallback": false,
+          "code": 200,
+          "messageId": "node-provider-id"
+        }
+      ],
+      "page_action_id": "logs-page:all",
+      "empty_text": "No attempt metadata. Email bodies, subjects and recipient local parts are never stored."
+    },
+    {
+      "type": "section",
+      "text": "Recent errors appear as categories, never raw provider responses. A write-ahead unknown record may represent an interrupted attempt. Consult provider activity before resending."
+    },
+    {
+      "type": "form",
+      "fields": [
+        {
+          "type": "number_input",
+          "action_id": "days",
+          "label": "Retention in days (0 disables new logs)",
+          "initial_value": 7,
+          "min": 0,
+          "max": 30
+        }
+      ],
+      "submit": {
+        "label": "Save retention",
+        "action_id": "retention"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "label": "Clear next 1,000 records",
+          "action_id": "clear-logs",
+          "style": "danger",
+          "confirm": {
+            "title": "Delete log history?",
+            "text": "Permanently delete up to 1,000 oldest metadata records. Repeat if more remain. Credentials are kept.",
+            "confirm": "Delete",
+            "deny": "Cancel"
+          }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": "Default retention is 7 days; cleanup runs on sends and the host cron scheduler. A soft 5,000-record cap also trims oldest records. Cleanup is bounded to protect the sandbox."
+    }
+  ]
+}

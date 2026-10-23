@@ -1,0 +1,147 @@
+{
+  "blocks": [
+    {
+      "type": "header",
+      "text": "QuixMail"
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "link",
+          "label": "Dashboard",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/overview"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Setup & providers",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/setup"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Send test",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/test"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Logs",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/logs"
+          }
+        },
+        {
+          "type": "link",
+          "label": "Diagnostics",
+          "target": {
+            "kind": "plugin-page",
+            "path": "/diagnostics"
+          }
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "text": "Primary provider · Step 1 of 5"
+    },
+    {
+      "type": "section",
+      "text": "Choose an HTTPS email provider. Your provider account and sending domain are managed directly with that provider."
+    },
+    {
+      "type": "section",
+      "text": "Resend: A focused transactional email API with domain verification."
+    },
+    {
+      "type": "section",
+      "text": "Brevo: Transactional email using a Brevo API v3 key."
+    },
+    {
+      "type": "section",
+      "text": "SendGrid: Twilio SendGrid Mail Send API with a scoped API key."
+    },
+    {
+      "type": "section",
+      "text": "Mailgun: Domain-scoped sending with US or EU API regions."
+    },
+    {
+      "type": "section",
+      "text": "Postmark: Transactional messages using a Postmark server token."
+    },
+    {
+      "type": "form",
+      "fields": [
+        {
+          "type": "select",
+          "action_id": "provider",
+          "label": "Email provider",
+          "options": [
+            {
+              "label": "Resend",
+              "value": "resend"
+            },
+            {
+              "label": "Brevo",
+              "value": "brevo"
+            },
+            {
+              "label": "SendGrid",
+              "value": "sendgrid"
+            },
+            {
+              "label": "Mailgun",
+              "value": "mailgun"
+            },
+            {
+              "label": "Postmark",
+              "value": "postmark"
+            }
+          ],
+          "initial_value": "resend"
+        }
+      ],
+      "submit": {
+        "label": "Continue",
+        "action_id": "primary:provider"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "label": "Choose provider",
+          "action_id": "primary:step",
+          "value": 1
+        },
+        {
+          "type": "button",
+          "label": "API access",
+          "action_id": "primary:step",
+          "value": 2
+        },
+        {
+          "type": "button",
+          "label": "Sender",
+          "action_id": "primary:step",
+          "value": 3
+        },
+        {
+          "type": "button",
+          "label": "Test",
+          "action_id": "primary:step",
+          "value": 4
+        }
+      ]
+    }
+  ]
+}
