@@ -59,23 +59,7 @@
     },
     {
       "type": "section",
-      "text": "Resend: A focused transactional email API with domain verification."
-    },
-    {
-      "type": "section",
-      "text": "Brevo: Transactional email using a Brevo API v3 key."
-    },
-    {
-      "type": "section",
-      "text": "SendGrid: Twilio SendGrid Mail Send API with a scoped API key."
-    },
-    {
-      "type": "section",
-      "text": "Mailgun: Domain-scoped sending with US or EU API regions."
-    },
-    {
-      "type": "section",
-      "text": "Postmark: Transactional messages using a Postmark server token."
+      "text": "Current selection — Resend: A focused transactional email API with domain verification."
     },
     {
       "type": "form",
@@ -104,6 +88,50 @@
             {
               "label": "Postmark",
               "value": "postmark"
+            },
+            {
+              "label": "SendLayer",
+              "value": "sendlayer"
+            },
+            {
+              "label": "SMTP.com",
+              "value": "smtpcom"
+            },
+            {
+              "label": "Elastic Email",
+              "value": "elastic"
+            },
+            {
+              "label": "Mailjet",
+              "value": "mailjet"
+            },
+            {
+              "label": "MailerSend",
+              "value": "mailersend"
+            },
+            {
+              "label": "Mandrill",
+              "value": "mandrill"
+            },
+            {
+              "label": "SMTP2GO",
+              "value": "smtp2go"
+            },
+            {
+              "label": "SparkPost",
+              "value": "sparkpost"
+            },
+            {
+              "label": "Gmail / Google Workspace",
+              "value": "gmail"
+            },
+            {
+              "label": "Microsoft 365 / Outlook",
+              "value": "microsoft"
+            },
+            {
+              "label": "Amazon SES",
+              "value": "ses"
             }
           ],
           "initial_value": "resend"

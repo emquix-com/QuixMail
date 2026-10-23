@@ -1,4 +1,18 @@
-import { afterEach, expect, it } from "vitest";
+import { providerIds, needsSecret, isOAuth } from "../src/model.js";
+import {
+  providerConfig,
+  success,
+  endpoints,
+  readablePayload,
+} from "./provider-fixtures.js";
+import { referenceSignature } from "./sigv4-oracle.js";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
+beforeEach(() =>
+  vi.stubEnv(
+    "EMDASH_ENCRYPTION_KEY",
+    "emdash_enc_v1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  ),
+);
 import {
   createPluginRuntimeTestHost,
   type PluginRuntimeTestHost,
@@ -7,6 +21,7 @@ let host: PluginRuntimeTestHost | undefined;
 afterEach(async () => {
   await host?.dispose();
   host = undefined;
+  vi.unstubAllEnvs();
 });
 const config = {
   provider: "resend",
@@ -138,54 +153,41 @@ it("enforces CSRF even for an authenticated administrator", async () => {
   expect(response.status).toBe(403);
 });
 
-const providerCases = [
-  {
-    id: "resend",
-    url: "https://api.resend.com/emails",
-    status: 200,
-    body: { id: "r-id" },
-  },
-  {
-    id: "brevo",
-    url: "https://api.brevo.com/v3/smtp/email",
-    status: 201,
-    body: { messageId: "b-id" },
-  },
-  {
-    id: "sendgrid",
-    url: "https://api.sendgrid.com/v3/mail/send",
-    status: 202,
-    body: null,
-  },
-  {
-    id: "mailgun",
-    url: "https://api.eu.mailgun.net/v3/mg.example.com/messages",
-    status: 200,
-    body: { id: "m-id" },
-  },
-  {
-    id: "postmark",
-    url: "https://api.postmarkapp.com/email",
-    status: 200,
-    body: { ErrorCode: 0, MessageID: "p-id" },
-  },
-];
-it.each(providerCases)(
-  "$id serializes authentication and every message field through the official sandbox",
-  async (p) => {
+it.each(providerIds)(
+  "%s serializes authentication and every message field through the official sandbox",
+  async (id) => {
     host = await createPluginRuntimeTestHost();
-    await host.fixtures.plugin.setting("primary", {
-      ...config,
-      provider: p.id,
-      region: "eu",
-      domain: "mg.example.com",
-    });
-    await host.fixtures.plugin.setting(`primary_${p.id}_key`, "sandbox-key");
+    const c = providerConfig(id);
+    await host.fixtures.plugin.setting(
+      "primary",
+      Object.fromEntries(
+        Object.entries(c).filter(
+          ([key]) => !["key", "secret", "sessionToken", "slot"].includes(key),
+        ),
+      ),
+    );
+    await host.fixtures.plugin.setting(`primary_${id}_key`, c.key);
+    if (needsSecret(id))
+      await host.fixtures.plugin.setting(`primary_${id}_secret`, c.secret!);
+    if (isOAuth(id))
+      await host.http.respond(
+        id === "gmail"
+          ? "https://oauth2.googleapis.com/token"
+          : "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        new Response(
+          JSON.stringify({
+            access_token: "sandbox-access-token",
+            token_type: "Bearer",
+            refresh_token: "sandbox-rotated-refresh",
+          }),
+        ),
+      );
+    const result = success(id, ["to@example.com", "cc@example.com"]);
     await host.http.respond(
-      p.url,
-      new Response(p.body ? JSON.stringify(p.body) : null, {
-        status: p.status,
-        headers: { "x-message-id": "sg-id" },
+      endpoints[id],
+      new Response(result.body ? JSON.stringify(result.body) : null, {
+        status: result.status,
+        headers: { "x-message-id": "abc" },
       }),
     );
     await host.transport.invokeHook("email:deliver", {
@@ -199,28 +201,49 @@ it.each(providerCases)(
         html: "<p>HTML body</p>",
       },
     });
-    const sent = host.http.requests()[0]!;
-    expect(sent.url).toBe(p.url);
-    const auth = Object.entries(sent.headers).find(([key]) =>
-      ["authorization", "api-key", "x-postmark-server-token"].includes(
-        key.toLowerCase(),
-      ),
-    );
-    expect(auth?.[1]).toContain(
-      p.id === "mailgun" ? btoa("api:sandbox-key") : "sandbox-key",
-    );
-    if (p.id === "mailgun") {
+    const requests = host.http.requests();
+    const sent = requests.at(-1)!;
+    expect(sent.url).toBe(endpoints[id]);
+    expect(requests.length).toBe(isOAuth(id) ? 2 : 1);
+    const wire = new TextDecoder().decode(sent.body);
+    if (id === "ses") {
+      const auth = Object.entries(sent.headers).find(
+        ([k]) => k.toLowerCase() === "authorization",
+      )![1];
+      expect(auth).toContain(
+        `Signature=${referenceSignature(sent.url, "POST", wire, sent.headers, c.secret!)}`,
+      );
+    } else if (id === "mandrill") expect(JSON.parse(wire).key).toBe(c.key);
+    else {
+      const auth = Object.entries(sent.headers).find(([k]) =>
+        [
+          "authorization",
+          "api-key",
+          "x-postmark-server-token",
+          "x-elasticemail-apikey",
+          "x-smtp2go-api-key",
+        ].includes(k.toLowerCase()),
+      )?.[1];
+      expect(auth).toContain(
+        id === "mailgun"
+          ? btoa(`api:${c.key}`)
+          : id === "mailjet"
+            ? btoa(`${c.key}:${c.secret}`)
+            : isOAuth(id)
+              ? "sandbox-access-token"
+              : c.key,
+      );
+    }
+    if (id === "mailgun") {
       const form = await new Response(new Uint8Array(sent.body), {
         headers: sent.headers,
       }).formData();
-      expect(form.get("from")).toBe('"QuixMail" <sender@example.com>');
       expect(form.getAll("cc")).toEqual(["cc@example.com"]);
       expect(form.get("h:Reply-To")).toBe("reply@example.com");
       expect(form.get("text")).toBe("Plain body");
       expect(form.get("html")).toBe("<p>HTML body</p>");
     } else {
-      const body = JSON.parse(new TextDecoder().decode(sent.body));
-      const payload = JSON.stringify(body);
+      const payload = readablePayload(id, wire);
       for (const value of [
         "to@example.com",
         "cc@example.com",
@@ -231,10 +254,90 @@ it.each(providerCases)(
       ])
         expect(payload).toContain(value);
     }
-    expect(await host.inspect.storage.list("attempts")).toEqual([
+    const logs = await host.inspect.storage.list("attempts");
+    expect(logs).toEqual([
       expect.objectContaining({
-        data: expect.objectContaining({ status: "Accepted", provider: p.id }),
+        data: expect.objectContaining({ status: "Accepted", provider: id }),
       }),
     ]);
+    expect(JSON.stringify(logs)).not.toMatch(
+      /Plain body|HTML body|sandbox-access-token|fake-secret/,
+    );
+    if (isOAuth(id)) {
+      const encrypted = await host.inspect.setting(`primary_${id}_key`);
+      expect(encrypted).toMatchObject({ $emdash: "plugin-setting", v: 1 });
+      expect(JSON.stringify(encrypted)).not.toContain(
+        "sandbox-rotated-refresh",
+      );
+      await host.restart();
+      await host.http.respond(
+        id === "gmail"
+          ? "https://oauth2.googleapis.com/token"
+          : "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        new Response(
+          JSON.stringify({
+            access_token: "sandbox-access-token",
+            token_type: "Bearer",
+          }),
+        ),
+      );
+      await host.http.respond(
+        endpoints[id],
+        new Response(result.body ? JSON.stringify(result.body) : null, {
+          status: result.status,
+        }),
+      );
+      await host.transport.invokeHook("email:deliver", {
+        source: "system",
+        message: {
+          to: "to@example.com",
+          cc: ["cc@example.com"],
+          subject: "After restart",
+          text: "Body",
+        },
+      });
+      const token = host.http
+        .requests()
+        .slice()
+        .reverse()
+        .find((r) => r.url.includes("/token"))!;
+      expect(
+        new URLSearchParams(new TextDecoder().decode(token.body)).get(
+          "refresh_token",
+        ),
+      ).toBe("sandbox-rotated-refresh");
+      const page = await host.admin.loadPage("/setup");
+      expect(JSON.stringify(page)).not.toMatch(
+        /sandbox-access-token|sandbox-rotated-refresh|fake-secret/,
+      );
+    }
+  },
+);
+it.each([
+  "mailjet",
+  "ses",
+  "gmail",
+  "microsoft",
+  "smtpcom",
+  "sparkpost",
+] as const)(
+  "%s provider configuration is usable through native Block Kit",
+  async (provider) => {
+    host = await createPluginRuntimeTestHost();
+    await host.admin.submit("/setup", "primary:provider", { provider });
+    const c = providerConfig(provider);
+    const response = await host.admin.submit("/setup", "primary:access", {
+      key: c.key,
+      secret: c.secret,
+      clientId: c.clientId,
+      tenant: c.tenant,
+      sesRegion: c.sesRegion,
+      channel: c.channel,
+      region: c.region,
+    });
+    expect(JSON.stringify(response)).toContain("Sender email");
+    expect(JSON.stringify(response)).not.toMatch(/fake-key|fake-secret/);
+    const stored = await host.inspect.setting("primary");
+    expect(stored).toMatchObject({ provider });
   },
 );

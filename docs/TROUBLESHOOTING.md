@@ -22,3 +22,18 @@ apply the site's own log access and retention policy independently of QuixMail.
 If a provider is accepted but metadata persistence fails, QuixMail returns success
 and issues a generic host warning. This avoids duplicate sends. Logs are therefore
 useful evidence, not a guaranteed accounting ledger under database failure.
+
+OAuth: if token exchange fails, verify app/client/tenant alignment, offline consent,
+refresh-token expiry/revocation and client-secret expiry. No email is submitted after
+failed token exchange. Google Testing apps can have seven-day refresh-token expiry.
+Microsoft requires delegated Mail.Send for the consenting mailbox. Reauthorize in
+the provider's tooling, then update QuixMail's encrypted fields.
+
+SES: use IAM API credentials rather than SMTP credentials. Verify the selected
+region, sender identity, ses:SendEmail policy, sandbox recipient restrictions,
+temporary session-token expiry and the host clock. A read-check denial may only
+mean ses:GetAccount is not granted.
+
+Partial recipient acceptance: QuixMail records an unknown outcome and stops. Consult
+provider activity to identify accepted recipients; do not resend the full message
+blindly. Provider limits and consent behavior are documented in PROVIDERS.md.

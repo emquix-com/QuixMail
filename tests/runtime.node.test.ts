@@ -85,6 +85,16 @@ beforeAll(async () => {
         httpFetch: async (input, init) => {
           const r = new Request(input, init);
           requests.push({ url: r.url, body: await r.text() });
+          if (r.url === "https://oauth2.googleapis.com/token")
+            return new Response(
+              JSON.stringify({
+                access_token: "node-oauth-access",
+                token_type: "Bearer",
+                refresh_token: "node-rotated-refresh",
+              }),
+            );
+          if (r.url.includes("amazonaws.com"))
+            return new Response(JSON.stringify({ MessageId: "node-ses-id" }));
           return new Response('{"id":"node-provider-id"}', { status: 200 });
         },
       });
@@ -306,5 +316,105 @@ it("fails closed for secret writes without an encryption key and preserves exist
       "EMDASH_ENCRYPTION_KEY",
       "emdash_enc_v1_" + Buffer.alloc(32, 18).toString("base64url"),
     );
+  }
+});
+
+it("signs SES in actual Node workerd and sends through the selected core transport", async () => {
+  const opts = new OptionsRepository(runtime.db);
+  const old = await opts.get(`plugin:${manifest.id}:settings:primary`);
+  try {
+    await opts.set(`plugin:${manifest.id}:settings:primary`, {
+      provider: "ses",
+      senderEmail: "sender@example.com",
+      senderName: "QuixMail",
+      replyTo: "",
+      domain: "",
+      region: "us",
+      sesRegion: "us-east-1",
+    });
+    const saved = await request({
+      type: "form_submit",
+      action_id: "primary:access",
+      values: {
+        key: "node-aws-access",
+        secret: "node-aws-secret",
+        sesRegion: "us-east-1",
+      },
+    });
+    expect(await saved.text()).toContain("Sender email");
+    await runtime.email!.send(
+      {
+        to: "a@example.com",
+        subject: "SES test",
+        text: "Plain",
+        html: "<p>HTML</p>",
+      },
+      "system",
+    );
+    expect(requests.at(-1)!.url).toBe(
+      "https://email.us-east-1.amazonaws.com/v2/email/outbound-emails",
+    );
+    const raw = await opts.get(
+      `plugin:${manifest.id}:settings:primary_ses_secret`,
+    );
+    expect(JSON.stringify(raw)).not.toContain("node-aws-secret");
+  } finally {
+    await opts.set(`plugin:${manifest.id}:settings:primary`, old);
+  }
+});
+it("refreshes OAuth in Node workerd and persists rotated refresh tokens encrypted", async () => {
+  const opts = new OptionsRepository(runtime.db);
+  const old = await opts.get(`plugin:${manifest.id}:settings:primary`);
+  try {
+    await opts.set(`plugin:${manifest.id}:settings:primary`, {
+      provider: "gmail",
+      senderEmail: "sender@example.com",
+      senderName: "QuixMail",
+      replyTo: "",
+      domain: "",
+      region: "us",
+      clientId: "node-client-id",
+    });
+    const saved = await request({
+      type: "form_submit",
+      action_id: "primary:access",
+      values: {
+        key: "node-original-refresh",
+        secret: "node-client-secret",
+        clientId: "node-client-id",
+      },
+    });
+    expect(await saved.text()).toContain("Sender email");
+    const before = requests.length;
+    await runtime.email!.send(
+      { to: "a@example.com", subject: "OAuth test", text: "Plain" },
+      "system",
+    );
+    expect(requests.length).toBe(before + 2);
+    expect(requests.at(-1)!.url).toContain("gmail.googleapis.com");
+    expect(requests.at(-2)!.body).toContain(
+      "refresh_token=node-original-refresh",
+    );
+    const raw = await opts.get(
+      `plugin:${manifest.id}:settings:primary_gmail_key`,
+    );
+    expect(JSON.stringify(raw)).not.toContain("node-rotated-refresh");
+    await runtime.email!.send(
+      { to: "a@example.com", subject: "OAuth test again", text: "Plain" },
+      "system",
+    );
+    expect(requests.at(-2)!.body).toContain(
+      "refresh_token=node-rotated-refresh",
+    );
+    const page = await request({
+      type: "block_action",
+      action_id: "primary:step",
+      value: 2,
+    });
+    expect(await page.text()).not.toMatch(
+      /node-oauth-access|node-rotated-refresh|node-client-secret/,
+    );
+  } finally {
+    await opts.set(`plugin:${manifest.id}:settings:primary`, old);
   }
 });

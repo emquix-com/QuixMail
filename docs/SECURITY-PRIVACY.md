@@ -9,7 +9,8 @@ administrator route; they are not an alternate public email system.
 
 ## Credential handling
 
-Ten manifest fields cover primary/backup keys for five providers, each `type: secret`.
+Forty-two manifest fields cover primary/backup credentials for sixteen providers,
+including secondary API/OAuth secrets and AWS session tokens; each is `type: secret`.
 EmDash encrypts them with AES-GCM and authenticated plugin/field identity. The host
 resolves EMDASH_ENCRYPTION_KEY and rejects missing/malformed keys on writes. QuixMail
 never returns plaintext: the UI only receives `has_value`. Empty fields preserve
@@ -22,8 +23,8 @@ key list separately and revoke provider keys if database/key backups are comprom
 
 ## Network boundaries
 
-Only api.resend.com, api.brevo.com, api.sendgrid.com, api.mailgun.net,
-api.eu.mailgun.net, api.postmarkapp.com and cloudflare-dns.com are allowlisted.
+Only the exact provider API/token endpoints, supported regional SES/SparkPost/Mailgun
+endpoints and cloudflare-dns.com in the manifest are allowlisted.
 Endpoints are constructed internally with fixed HTTPS origins. Domain input cannot
 change a hostname. Credential-bearing requests use manual redirect mode. Redirect
 responses are unknown outcomes, never followed by QuixMail. Host SSRF/allowlist
@@ -57,7 +58,7 @@ request: AbortSignal is not carried through the current HTTP bridge. Exceptions,
 408/409, redirects, unexpected success formats and 5xx never trigger fallback.
 Recognized HTTP 400/401/403/422/429 rejections may use one configured backup.
 
-No automatic retry queue exists. Resend uses a per-attempt idempotency key, but
+No automatic retry queue exists. Resend and SparkPost use per-attempt idempotency keys, but
 separate upstream invocations have no shared stable ID. Duplicate prevention is
 conservative within an invocation, not a universal exactly-once guarantee. Provider
 API behavior and host termination cannot make that guarantee possible.
@@ -76,3 +77,24 @@ installation was performed. Local Cloudflare Worker Loader tests are not a deplo
 Cloudflare account test. Upstream acceptance APIs cannot prove inbox placement.
 See RELEASE.md for evidence and blocking checks. Development-only dependency audit
 results and overrides are documented in DEPENDENCIES.md.
+
+## OAuth and signing
+
+Gmail/Microsoft token exchanges go only to fixed HTTPS token hosts. Refresh tokens,
+OAuth client secrets and AWS secret/session keys use declared encrypted settings.
+Access tokens exist only during one invocation. Refresh-token rotation uses settings
+CAS: a concurrent administrator credential change cannot be overwritten. If token
+exchange or rotation persistence fails, no email submission follows. There is no
+automatic reauthorization or hosted OAuth service. Administrators own app consent,
+scopes, account eligibility and revocation. Token refresh adds one HTTPS call per
+send; no plaintext token cache is kept.
+
+SES signatures are generated using Web Crypto inside the isolate. Session tokens
+are optional encrypted values; temporary credentials are not automatically renewed.
+Only the listed commercial regions are supported. AWS China/GovCloud and custom
+endpoints are excluded. Signed headers and payloads never enter logs.
+
+Providers exposing per-recipient results are checked conservatively. Partial or
+unrecognizable results are unknown and never forwarded to a backup. Acceptance
+is never upgraded to inbox delivery. Read-only access checks can require additional
+provider permissions; do not widen a send-only key just to make them pass.

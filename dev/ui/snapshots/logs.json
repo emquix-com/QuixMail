@@ -140,11 +140,11 @@
       ],
       "rows": [
         {
-          "timestamp": "2026-10-23T14:51:40.862Z",
+          "timestamp": "2026-10-23T17:39:07.873Z",
           "recipientDomain": "example.com",
           "recipientCount": 2,
           "source": "contact-form",
-          "correlationId": "5704512d-4dff-4cd3-aa0b-6c611a361bf1",
+          "correlationId": "37a04a4b-ca69-40e0-b512-93a6d9e86061",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,
@@ -155,11 +155,11 @@
           "messageId": "node-provider-id"
         },
         {
-          "timestamp": "2026-10-23T14:51:40.824Z",
+          "timestamp": "2026-10-23T17:39:07.830Z",
           "recipientDomain": "example.com",
           "recipientCount": 1,
           "source": "admin",
-          "correlationId": "ebf966ef-fd46-4832-a23d-9ac5ef8ba37f",
+          "correlationId": "1b9397db-efce-4250-a484-3db420e9ac74",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,
@@ -170,11 +170,11 @@
           "messageId": "node-provider-id"
         },
         {
-          "timestamp": "2026-10-23T14:51:40.718Z",
+          "timestamp": "2026-10-23T17:39:07.762Z",
           "recipientDomain": "example.com",
           "recipientCount": 1,
           "source": "system",
-          "correlationId": "78fc6158-fe06-46e9-a387-18b5e02fef4b",
+          "correlationId": "c85acdbd-7ea8-40f8-9f91-96766af4526f",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,

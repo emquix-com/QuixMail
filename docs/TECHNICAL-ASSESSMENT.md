@@ -53,12 +53,12 @@ https://wordpress.org/plugins/wp-mail-smtp/ .
 
 ## Product decisions and release constraints
 
-Five HTTPS providers, conservative failover, metadata-only logs, native Block Kit.
+Sixteen HTTPS providers (expanded 2026-10-23; see PROVIDER-EXPANSION.md), conservative failover, metadata-only logs, native Block Kit.
 All network exceptions and 5xx responses are ambiguous; no fallback. A recognized
 4xx rejection (except timeout/conflict categories) may use an independently configured
-backup. No automatic retry queue. Resend gets a random per-attempt idempotency key;
+backup. No automatic retry queue. Resend and SparkPost get per-attempt idempotency keys;
 upstream has no stable message ID, so cross-invocation deduplication cannot be promised.
-SES, webhooks, SMTP sockets, delivery analytics and durable retries are deferred.
+Zoho Mail, webhooks, SMTP sockets, delivery analytics and durable retries are deferred.
 No external QuixMail service, account, licensing, or paid controls.
 Real account acceptance and inbox inspection require provider credentials. None were
 configured in this environment. Registry installation cannot be proved before an

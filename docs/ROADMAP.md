@@ -10,8 +10,9 @@
 4. Optional per-source routing only after the upstream message contract has stable
    identifiers and explicit duplication semantics.
 5. Internationalized addresses, richer validation, accessibility testing and localization.
-6. SES v2 SigV4 only with official known-answer signing vectors and genuine sandbox
-   acceptance tests; constrain regions/hosts before adding the capability surface.
+6. Expand SES region coverage after endpoint verification; investigate a Zoho Mail
+   API preserving both bodies and Reply-To. Add guided OAuth consent only with a
+   verified sandbox-compatible callback and state/CSRF design.
 
 ## Optional QuixMail Pro (future, not shipped)
 

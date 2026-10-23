@@ -2,6 +2,12 @@ import type { Block, BlockResponse, FormField } from "@emdash-cms/blocks";
 import type { SandboxedRouteContext } from "emdash/plugin";
 import {
   address,
+  isOAuth,
+  needsSecret,
+  credentialLabel,
+  secondCredentialLabel,
+  validateProviderOptions,
+  sesRegions,
   configuration,
   domainName,
   emptyConfig,
@@ -74,9 +80,7 @@ async function wizard(
       section(
         "Choose an HTTPS email provider. Your provider account and sending domain are managed directly with that provider.",
       ),
-      ...providerIds.map((id) =>
-        section(`${providers[id].label}: ${providers[id].description}`),
-      ),
+      section(`Current selection — ${p.label}: ${p.description}`),
       form(
         [
           {
@@ -115,21 +119,88 @@ async function wizard(
           {
             type: "secret_input",
             action_id: "key",
-            label: c.provider === "postmark" ? "Server API token" : "API key",
+            label: credentialLabel(c.provider),
             has_value: !!(await ctx.settings.get(keyName(slot, c.provider))),
           },
-          ...(c.provider === "mailgun"
+          ...(needsSecret(c.provider)
             ? [
                 {
-                  type: "text_input" as const,
-                  action_id: "domain",
-                  label: "Mailgun sending domain",
-                  initial_value: c.domain,
+                  type: "secret_input" as const,
+                  action_id: "secret",
+                  label: secondCredentialLabel(c.provider),
+                  has_value: !!(await ctx.settings.get(
+                    `${slot}_${c.provider}_secret`,
+                  )),
+                },
+              ]
+            : []),
+          ...(c.provider === "ses"
+            ? [
+                {
+                  type: "secret_input" as const,
+                  action_id: "sessionToken",
+                  label:
+                    "AWS session token (optional; clear credentials to remove)",
+                  has_value: !!(await ctx.settings.get(
+                    `${slot}_ses_sessionToken`,
+                  )),
                 },
                 {
                   type: "select" as const,
+                  action_id: "sesRegion",
+                  label: "SES region",
+                  initial_value: c.sesRegion ?? "us-east-1",
+                  options: sesRegions.map((value) => ({ label: value, value })),
+                },
+              ]
+            : []),
+          ...(isOAuth(c.provider)
+            ? [
+                {
+                  type: "text_input" as const,
+                  action_id: "clientId",
+                  label: "OAuth client ID",
+                  initial_value: c.clientId ?? "",
+                },
+                ...(c.provider === "microsoft"
+                  ? [
+                      {
+                        type: "text_input" as const,
+                        action_id: "tenant",
+                        label:
+                          "Microsoft tenant (UUID, common, organizations or consumers)",
+                        initial_value: c.tenant ?? "common",
+                      },
+                    ]
+                  : []),
+              ]
+            : []),
+          ...(c.provider === "smtpcom"
+            ? [
+                {
+                  type: "text_input" as const,
+                  action_id: "channel",
+                  label: "SMTP.com sender channel",
+                  initial_value: c.channel ?? "",
+                },
+              ]
+            : []),
+          ...(c.provider === "mailgun" || c.provider === "sparkpost"
+            ? [
+                ...(c.provider === "mailgun"
+                  ? [
+                      {
+                        type: "text_input" as const,
+                        action_id: "domain",
+                        label: "Mailgun sending domain",
+                        initial_value: c.domain,
+                      },
+                    ]
+                  : []),
+                {
+                  type: "select" as const,
                   action_id: "region",
-                  label: "Mailgun region",
+                  label: `${p.label} region`,
                   initial_value: c.region,
                   options: [
                     { value: "us", label: "US" },
@@ -142,7 +213,19 @@ async function wizard(
         "Save access & continue",
         `${prefix}access`,
       ),
-      action("Check read-only API access", `${prefix}check`),
+      ...(isOAuth(c.provider)
+        ? [
+            section(
+              "Create your own OAuth application and grant delegated send permission plus offline access. Enter its client ID, client secret and refresh token. Obtain initial consent using your provider's developer tooling; QuixMail has no hosted OAuth service. Refresh tokens stay encrypted and access tokens never reach the browser.",
+            ),
+          ]
+        : []),
+      action(
+        isOAuth(c.provider)
+          ? "Check OAuth token exchange"
+          : "Check read-only API access",
+        `${prefix}check`,
+      ),
       {
         type: "actions",
         elements: [
@@ -629,27 +712,70 @@ export async function admin(
     }
     if (operation === "clear-key") {
       await ctx.settings.delete(keyName(slot, old.provider));
+      if (needsSecret(old.provider))
+        await ctx.settings.delete(`${slot}_${old.provider}_secret`);
+      if (old.provider === "ses")
+        await ctx.settings.delete(`${slot}_ses_sessionToken`);
       await ctx.kv.delete(`state:lastTest:${slot}`);
       return wizard(ctx, slot, 2);
     }
     if (operation === "access") {
-      const key = string(values.key ?? "", "API credential", 1024);
+      const key = string(values.key ?? "", "API credential", 4096);
       if (key && !/^[\x21-\x7e]+$/.test(key))
         throw new InputError(
           "API credential must contain printable ASCII without spaces.",
         );
       let c: Configuration = old;
-      if (old.provider === "mailgun") {
+      if (old.provider === "mailgun" || old.provider === "sparkpost") {
         if (values.region !== "us" && values.region !== "eu")
           throw new InputError("Select a Mailgun region.");
         c = {
           ...old,
-          domain: domainName(values.domain),
+          domain:
+            old.provider === "mailgun" ? domainName(values.domain) : old.domain,
           region: values.region,
         };
       }
+      if (isOAuth(old.provider))
+        c = {
+          ...c,
+          clientId: string(values.clientId, "OAuth client ID"),
+          ...(old.provider === "microsoft"
+            ? { tenant: string(values.tenant, "Tenant", 100) }
+            : {}),
+        };
+      if (old.provider === "smtpcom")
+        c = { ...c, channel: string(values.channel, "Sender channel", 100) };
+      if (old.provider === "ses")
+        c = { ...c, sesRegion: string(values.sesRegion, "SES region", 40) };
+      validateProviderOptions(c);
+      const secret = needsSecret(old.provider)
+        ? string(values.secret ?? "", "Secret credential", 4096)
+        : "";
+      const sessionToken =
+        old.provider === "ses"
+          ? string(values.sessionToken ?? "", "Session token", 4096)
+          : "";
+      if (
+        [secret, sessionToken].some(
+          (value) => value && !/^[\x21-\x7e]+$/.test(value),
+        )
+      )
+        throw new InputError(
+          "Credentials must contain printable ASCII without spaces.",
+        );
+      if (
+        needsSecret(old.provider) &&
+        !secret &&
+        !(await ctx.settings.get(`${slot}_${old.provider}_secret`))
+      )
+        throw new InputError("Enter the second secret credential.");
       if (!key && !(await ctx.settings.get(keyName(slot, old.provider))))
         throw new InputError("Enter an API credential.");
+      if (secret)
+        await ctx.settings.set(`${slot}_${old.provider}_secret`, secret);
+      if (sessionToken)
+        await ctx.settings.set(`${slot}_ses_sessionToken`, sessionToken);
       if (key) await ctx.settings.set(keyName(slot, old.provider), key);
       await ctx.settings.set(slot, c);
       await ctx.kv.delete(`state:lastTest:${slot}`);
@@ -671,7 +797,18 @@ export async function admin(
       const key = await ctx.settings.get<string>(keyName(slot, old.provider));
       if (!key)
         throw new InputError("Save an API credential before checking access.");
-      const message = await checkAccess(ctx, { ...old, key });
+      const message = await checkAccess(ctx, {
+        ...old,
+        key,
+        slot,
+        secret:
+          (await ctx.settings.get<string>(`${slot}_${old.provider}_secret`)) ??
+          undefined,
+        sessionToken:
+          (await ctx.settings.get<string>(
+            `${slot}_${old.provider}_sessionToken`,
+          )) ?? undefined,
+      });
       const response = await wizard(ctx, slot, 2);
       response.blocks.splice(2, 0, section(message));
       return response;

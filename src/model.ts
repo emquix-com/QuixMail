@@ -6,6 +6,17 @@ export const providerIds = [
   "sendgrid",
   "mailgun",
   "postmark",
+  "sendlayer",
+  "smtpcom",
+  "elastic",
+  "mailjet",
+  "mailersend",
+  "mandrill",
+  "smtp2go",
+  "sparkpost",
+  "gmail",
+  "microsoft",
+  "ses",
 ] as const;
 export type ProviderId = (typeof providerIds)[number];
 export type Slot = "primary" | "backup";
@@ -16,9 +27,16 @@ export interface Configuration {
   replyTo: string;
   domain: string;
   region: "us" | "eu";
+  channel?: string;
+  clientId?: string;
+  tenant?: string;
+  sesRegion?: string;
 }
 export interface ProviderConfig extends Configuration {
   key: string;
+  secret?: string;
+  sessionToken?: string;
+  slot?: Slot;
 }
 export type Category =
   | "authentication"
@@ -51,10 +69,17 @@ export interface Provider {
     config: ProviderConfig,
     message: EmailMessage,
     attemptId: string,
-  ): { url: string; init: RequestInit };
+  ):
+    | { url: string; init: RequestInit }
+    | Promise<{ url: string; init: RequestInit }>;
   accepted(response: Response, body: Record<string, unknown>): boolean;
   messageId(response: Response, body: Record<string, unknown>): unknown;
-  check(config: ProviderConfig): { url: string; init: RequestInit };
+  check?(
+    config: ProviderConfig,
+  ):
+    | { url: string; init: RequestInit }
+    | Promise<{ url: string; init: RequestInit }>;
+  interpret?(response: Response, body: unknown, message: EmailMessage): Attempt;
 }
 export type Context = PluginContext;
 export const emptyConfig: Configuration = {
@@ -168,8 +193,19 @@ export async function readyConfig(
     throw new InputError("Select a valid Mailgun region.");
   const key = await ctx.settings.get<string>(keyName(slot, c.provider));
   if (!key) throw new InputError(`Save the ${slot} API credential first.`);
-  string(key, "API credential", 1024);
-  return { ...c, key };
+  string(key, "API credential", 4096);
+  validateProviderOptions(c);
+  const secret =
+    (await ctx.settings.get<string>(`${slot}_${c.provider}_secret`)) ??
+    undefined;
+  const sessionToken =
+    (await ctx.settings.get<string>(`${slot}_${c.provider}_sessionToken`)) ??
+    undefined;
+  if (needsSecret(c.provider) && !secret)
+    throw new InputError("Save the second secret credential.");
+  if (secret) string(secret, "Secret credential", 4096);
+  if (sessionToken) string(sessionToken, "Session token", 4096);
+  return { ...c, key, secret, sessionToken, slot };
 }
 export const guidance: Record<Category, string> = {
   authentication:
@@ -189,3 +225,68 @@ export const guidance: Record<Category, string> = {
   configuration:
     "Configuration is incomplete. Check provider credentials and sender settings.",
 };
+
+export const sesRegions = [
+  "us-east-1",
+  "us-east-2",
+  "us-west-1",
+  "us-west-2",
+  "ca-central-1",
+  "eu-west-1",
+  "eu-west-2",
+  "eu-west-3",
+  "eu-central-1",
+  "eu-central-2",
+  "eu-north-1",
+  "eu-south-1",
+  "eu-south-2",
+  "ap-south-1",
+  "ap-south-2",
+  "ap-southeast-1",
+  "ap-southeast-2",
+  "ap-southeast-3",
+  "ap-northeast-1",
+  "ap-northeast-2",
+  "ap-northeast-3",
+  "sa-east-1",
+  "af-south-1",
+  "me-south-1",
+  "me-central-1",
+  "il-central-1",
+] as const;
+export const isOAuth = (id: ProviderId) => id === "gmail" || id === "microsoft";
+export const needsSecret = (id: ProviderId) =>
+  isOAuth(id) || id === "mailjet" || id === "ses";
+export function credentialLabel(id: ProviderId): string {
+  if (isOAuth(id)) return "OAuth refresh token";
+  if (id === "ses") return "AWS access key ID (not SMTP username)";
+  if (id === "postmark") return "Server API token";
+  return "API key";
+}
+export function secondCredentialLabel(id: ProviderId): string {
+  if (isOAuth(id)) return "OAuth client secret";
+  return id === "ses" ? "AWS secret access key" : "API secret key";
+}
+export function validateProviderOptions(c: Configuration): void {
+  if (
+    c.provider === "smtpcom" &&
+    !/^[a-zA-Z0-9_.-]{1,100}$/.test(c.channel ?? "")
+  )
+    throw new InputError("Enter the SMTP.com sender channel name.");
+  if (isOAuth(c.provider) && !/^[a-zA-Z0-9._-]{1,254}$/.test(c.clientId ?? ""))
+    throw new InputError("Enter the OAuth application client ID.");
+  if (
+    c.provider === "microsoft" &&
+    !/^(common|organizations|consumers|[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})$/.test(
+      c.tenant ?? "",
+    )
+  )
+    throw new InputError(
+      "Use a Microsoft tenant UUID, common, organizations or consumers.",
+    );
+  if (
+    c.provider === "ses" &&
+    !sesRegions.includes(c.sesRegion as (typeof sesRegions)[number])
+  )
+    throw new InputError("Select a supported SES region.");
+}

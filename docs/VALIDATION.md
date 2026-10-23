@@ -7,16 +7,20 @@ source revision, contracts and architecture decisions.
 
 ## Executed checks
 
+366 automated tests in total. Provider expansion details and references are in
+PROVIDER-EXPANSION.md. Gmail/Microsoft use administrator-provisioned OAuth apps.
+
 - TypeScript strict checking and ESLint: passed.
-- Unit/provider/security suite: 96 tests passed.
-- Node EmDashRuntime + SQLite + genuine workerd: 10 tests passed.
+- Unit/provider/security suite: 326 tests passed.
+- Node EmDashRuntime + SQLite + genuine workerd: 12 tests passed.
   Includes core-generated magic links, selected transport, plugin CC/HTML,
   standard Email settings tests, encrypted secret persistence, missing encryption
   key, private route permission/CSRF, blocked arbitrary hosts/global outbound
   access, and plugin settings/storage isolation.
-- Official Cloudflare harness: 11 tests passed using local D1 and Worker Loader.
-  Includes all five provider payloads across the production HTTP bridge,
-  Mailgun multipart serialization, admin permissions/CSRF, persistence and logs.
+- Official Cloudflare harness: 28 tests passed using local D1 and Worker Loader.
+  Includes all sixteen provider payloads across the production HTTP bridge,
+  Mailgun multipart serialization, SES signature verification, encrypted OAuth
+  rotation/restart, multi-credential Block Kit forms, permissions/CSRF and logs.
 - Official manifest validation, build and bundle validation: passed.
 - npm audit: zero known vulnerabilities; full result in npm-audit.json.
 - License inventory: 938 unique package versions, development-only; no missing
@@ -39,11 +43,12 @@ The official Cloudflare runner was tested locally, not deployed to a Cloudflare
 account. No full EmDash browser/session installation or registry install/update/
 uninstall was performed. The development renderer is not a substitute for that test.
 
-The planned repository was inaccessible through the connected account (404). Source
-is prepared locally. The reserved did:web:quixmail.invalid identity is deliberately
+The repository is now accessible and private. The original checkpoint was pushed
+with authorization and its GitHub Actions run passed. The provider expansion is
+recorded separately; source history records the exact revision. The reserved did:web:quixmail.invalid identity is deliberately
 not publishable ownership evidence. Security contact activation is unconfirmed.
 `npm run release:check` intentionally fails until the four release-evidence gates
-and real publisher metadata are confirmed. Nothing has been published or pushed.
+and real publisher metadata are confirmed. No registry release has been published.
 
 ## Security and functional boundaries
 
@@ -55,7 +60,7 @@ Node workerd lacks per-plugin CPU/memory quotas; see SECURITY-PRIVACY.md.
 
 The plugin cannot inspect/change host transport selection. Administrators must
 confirm it in Settings → Email. DNS checks are observations, not full SPF evaluation
-or provider verification. SES, SMTP, BCC, attachments, custom headers, delivery
+or provider verification. Zoho Mail, SMTP sockets, BCC, attachments, custom headers, delivery
 webhooks, queues, analytics and Pro services are excluded from this release.
 
 Follow RELEASE.md for live-account evidence, registry rollout and approval steps.

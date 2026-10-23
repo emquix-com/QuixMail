@@ -7,9 +7,9 @@ The official CLI accepts its syntax for local builds; that is not publisher proo
 ## Required before first public release
 
 - Confirm Webtaculos's Atmosphere handle/DID. Replace the review publisher field.
-- Make alexandru-b/QuixMail accessible (it returned 404 through the connected account)
-  or create it, upload reviewed source, and enable private vulnerability reporting.
-  Confirm the manifest security URL is operational.
+- Source is pushed to the private alexandru-b/QuixMail repository. Before public
+  distribution, confirm repository visibility and an operational security contact;
+  the planned GitHub advisory URL is not yet confirmed for outside reporters.
 - Use a nonproduction provider key stored through EmDash's encrypted settings, a
   verified sender and controlled mailbox. Exercise a core-generated magic link,
   standard Email test, plugin message with CC/text/HTML, invalid credential, rejected

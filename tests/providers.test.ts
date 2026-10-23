@@ -3,32 +3,33 @@ import { providers } from "../src/providers/index.js";
 import { providerIds, formatSender } from "../src/model.js";
 import { send, request } from "../src/http.js";
 import { config, context } from "./helpers.js";
-const message = {
-  to: "to@example.com",
-  cc: ["cc@example.com", "other@example.com"],
-  replyTo: "reply@example.com",
-  subject: "Hello",
-  text: "Plain",
-  html: "<p>HTML</p>",
-};
-const success = {
-  resend: { status: 200, body: { id: "abc" } },
-  brevo: { status: 201, body: { messageId: "abc" } },
-  sendgrid: { status: 202, body: null },
-  mailgun: { status: 200, body: { id: "abc" } },
-  postmark: { status: 200, body: { ErrorCode: 0, MessageID: "abc" } },
-};
+import {
+  message,
+  providerConfig,
+  providerHarness,
+  readablePayload,
+  success,
+  endpoints,
+} from "./provider-fixtures.js";
 describe.each(providerIds)("%s provider", (provider) => {
-  const c = { ...config, provider, key: "fake-key" };
+  const c = providerConfig(provider);
   it("formats sender, text, HTML, CC, message Reply-To and authentication", async () => {
-    const req = providers[provider].request(c, message, "attempt-id");
+    const req = await providers[provider].request(c, message, "attempt-id");
     expect(req.url).toMatch(/^https:\/\//);
     expect(req.init.method).toBe("POST");
-    const body = await new Request(req.url, req.init).text();
+    const wire = await new Request(req.url, req.init).text();
+    const body = readablePayload(provider, wire);
+    expect(req.url).toBe(endpoints[provider]);
     for (const value of ["Plain", "HTML", "Hello", "cc", "other", "reply"])
       expect(body).toContain(value);
-    expect(JSON.stringify(req.init.headers)).toContain(
-      provider === "mailgun" ? btoa("api:fake-key") : "fake-key",
+    expect(
+      provider === "mandrill" ? wire : JSON.stringify(req.init.headers),
+    ).toContain(
+      provider === "mailgun"
+        ? btoa("api:fake-key")
+        : provider === "mailjet"
+          ? btoa("fake-key:fake-secret")
+          : "fake-key",
     );
     expect(body).not.toContain("default%40example.com");
     if (provider === "sendgrid")
@@ -37,8 +38,8 @@ describe.each(providerIds)("%s provider", (provider) => {
       expect((req.init.body as FormData).getAll("cc")).toEqual(message.cc);
   });
   it("accepts documented successful response", async () => {
-    const h = context();
-    const s = success[provider];
+    const h = providerHarness(c);
+    const s = success(provider);
     h.fetch.mockResolvedValue(
       new Response(s.body ? JSON.stringify(s.body) : null, {
         status: s.status,
@@ -47,7 +48,7 @@ describe.each(providerIds)("%s provider", (provider) => {
     );
     expect(await send(h.ctx, c, message, "attempt")).toMatchObject({
       status: "Accepted",
-      messageId: "abc",
+      ...(provider !== "microsoft" ? { messageId: "abc" } : {}),
       safeFallback: false,
     });
     expect(h.fetch.mock.calls[0]?.[1]).toMatchObject({ redirect: "manual" });
@@ -55,7 +56,7 @@ describe.each(providerIds)("%s provider", (provider) => {
   it.each([401, 403])(
     "classifies authentication %i without exposing response",
     async (status) => {
-      const h = context();
+      const h = providerHarness(c);
       h.fetch.mockResolvedValue(
         new Response('{"message":"fake-key private-token"}', { status }),
       );
@@ -68,7 +69,7 @@ describe.each(providerIds)("%s provider", (provider) => {
     },
   );
   it("recognizes invalid sender rejection", async () => {
-    const h = context();
+    const h = providerHarness(c);
     h.fetch.mockResolvedValue(
       new Response('{"message":"sender domain not verified"}', { status: 422 }),
     );
@@ -78,7 +79,7 @@ describe.each(providerIds)("%s provider", (provider) => {
     });
   });
   it("detects rate limits", async () => {
-    const h = context();
+    const h = providerHarness(c);
     h.fetch.mockResolvedValue(new Response("{}", { status: 429 }));
     expect(await send(h.ctx, c, message, "a")).toMatchObject({
       status: "Failed temporarily",
@@ -89,7 +90,7 @@ describe.each(providerIds)("%s provider", (provider) => {
   it.each([408, 409, 500, 502, 503])(
     "never falls back after uncertain %i",
     async (status) => {
-      const h = context();
+      const h = providerHarness(c);
       h.fetch.mockResolvedValue(new Response("{}", { status }));
       expect(await send(h.ctx, c, message, "a")).toMatchObject({
         status: "Delivery outcome unknown",
@@ -100,9 +101,10 @@ describe.each(providerIds)("%s provider", (provider) => {
   it("bounds timeout without pretending to cancel the remote request", async () => {
     vi.useFakeTimers();
     try {
-      const h = context();
+      const h = providerHarness(c);
       h.fetch.mockImplementation(() => new Promise<Response>(() => {}));
       const work = send(h.ctx, c, message, "a", 20);
+      await vi.waitFor(() => expect(h.fetch).toHaveBeenCalled());
       await vi.advanceTimersByTimeAsync(21);
       expect(await work).toMatchObject({
         category: "unknown",
@@ -113,7 +115,7 @@ describe.each(providerIds)("%s provider", (provider) => {
     }
   });
   it("treats network exceptions as ambiguous", async () => {
-    const h = context();
+    const h = providerHarness(c);
     h.fetch.mockRejectedValue(new Error("sensitive request body"));
     expect(await send(h.ctx, c, message, "a")).toMatchObject({
       category: "unknown",
@@ -121,30 +123,37 @@ describe.each(providerIds)("%s provider", (provider) => {
     });
   });
   it("supports plain text and configured default Reply-To without inventing HTML", async () => {
-    const r = providers[provider].request(
+    const r = await providers[provider].request(
       c,
       { to: message.to, subject: "Hello", text: "Plain" },
       "a",
     );
-    const body = await new Request(r.url, r.init).text();
+    const body = readablePayload(
+      provider,
+      await new Request(r.url, r.init).text(),
+    );
     expect(body).toMatch(/default(?:@|%40)example.com/);
-    expect(body).not.toMatch(/html|Html|HTML/);
+    expect(body.replace(/"auto_html":false/g, " ")).not.toMatch(
+      /html|Html|HTML/,
+    );
   });
 });
 it("quotes sender display names", () =>
   expect(formatSender(config)).toBe('"Example, Inc." <sender@example.com>'));
-it("supports Mailgun EU and domain encoding", () =>
+it("supports Mailgun EU and domain encoding", async () =>
   expect(
-    providers.mailgun.request(
-      { ...config, provider: "mailgun", region: "eu", key: "x" },
-      message,
-      "a",
+    (
+      await providers.mailgun.request(
+        { ...config, provider: "mailgun", region: "eu", key: "x" },
+        message,
+        "a",
+      )
     ).url,
   ).toBe("https://api.eu.mailgun.net/v3/mg.example.com/messages"));
-it("sends a per-attempt Resend idempotency key", () =>
+it("sends a per-attempt Resend idempotency key", async () =>
   expect(
-    providers.resend.request({ ...config, key: "x" }, message, "unique").init
-      .headers,
+    (await providers.resend.request({ ...config, key: "x" }, message, "unique"))
+      .init.headers,
   ).toMatchObject({ "Idempotency-Key": "unique" }));
 it("blocks arbitrary URLs before HTTP", async () => {
   const h = context();

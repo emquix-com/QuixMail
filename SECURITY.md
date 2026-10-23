@@ -6,9 +6,9 @@ bodies, reset links, invitation links or personal recipient addresses in public 
 Planned private reporting channel:
 https://github.com/alexandru-b/QuixMail/security/advisories/new
 
-The repository was not accessible during preparation. The publisher must create
-or grant access to it, enable private vulnerability reporting, and confirm this
-contact before a public release. Until then, this is a local review candidate;
+The repository currently exists as a private repository. The publisher must enable
+an appropriate private reporting channel and confirm access for outside reporters
+before a public release. Until then, this is a local review candidate;
 share findings privately with the project owner through the channel that supplied
 this source. Do not assume the planned URL currently accepts reports.
 

@@ -1,4 +1,4 @@
-// LOCAL REVIEW IDENTITY ONLY. Replace publisher and confirm security contact before publication.
+// LOCAL REVIEW IDENTITY ONLY. Confirm publisher before publication.
 {
   "$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
   "slug": "quixmail",
@@ -12,7 +12,7 @@
     "url": "https://github.com/alexandru-b/QuixMail/security/advisories/new",
   },
   "repo": "https://github.com/alexandru-b/QuixMail",
-  "description": "Reliable Email Delivery for EmDash. Five HTTPS providers, private logs and conservative backup delivery.",
+  "description": "Reliable Email Delivery for EmDash. Sixteen HTTPS providers, private logs and conservative backup delivery.",
   "keywords": ["email", "transactional", "privacy"],
   "capabilities": ["hooks.email-transport:register", "network:request"],
   "allowedHosts": [
@@ -23,6 +23,45 @@
     "api.eu.mailgun.net",
     "api.postmarkapp.com",
     "cloudflare-dns.com",
+    "console.sendlayer.com",
+    "api.smtp.com",
+    "api.elasticemail.com",
+    "api.mailjet.com",
+    "api.mailersend.com",
+    "mandrillapp.com",
+    "api.smtp2go.com",
+    "api.sparkpost.com",
+    "api.eu.sparkpost.com",
+    "gmail.googleapis.com",
+    "oauth2.googleapis.com",
+    "graph.microsoft.com",
+    "login.microsoftonline.com",
+    "email.us-east-1.amazonaws.com",
+    "email.us-east-2.amazonaws.com",
+    "email.us-west-1.amazonaws.com",
+    "email.us-west-2.amazonaws.com",
+    "email.ca-central-1.amazonaws.com",
+    "email.eu-west-1.amazonaws.com",
+    "email.eu-west-2.amazonaws.com",
+    "email.eu-west-3.amazonaws.com",
+    "email.eu-central-1.amazonaws.com",
+    "email.eu-central-2.amazonaws.com",
+    "email.eu-north-1.amazonaws.com",
+    "email.eu-south-1.amazonaws.com",
+    "email.eu-south-2.amazonaws.com",
+    "email.ap-south-1.amazonaws.com",
+    "email.ap-south-2.amazonaws.com",
+    "email.ap-southeast-1.amazonaws.com",
+    "email.ap-southeast-2.amazonaws.com",
+    "email.ap-southeast-3.amazonaws.com",
+    "email.ap-northeast-1.amazonaws.com",
+    "email.ap-northeast-2.amazonaws.com",
+    "email.ap-northeast-3.amazonaws.com",
+    "email.sa-east-1.amazonaws.com",
+    "email.af-south-1.amazonaws.com",
+    "email.me-south-1.amazonaws.com",
+    "email.me-central-1.amazonaws.com",
+    "email.il-central-1.amazonaws.com",
   ],
   "storage": {
     "attempts": {
@@ -97,6 +136,134 @@
       "backup_postmark_key": {
         "type": "secret",
         "label": "Backup Postmark API credential",
+      },
+      "primary_sendlayer_key": {
+        "type": "secret",
+        "label": "primary sendlayer credential",
+      },
+      "primary_smtpcom_key": {
+        "type": "secret",
+        "label": "primary smtpcom credential",
+      },
+      "primary_elastic_key": {
+        "type": "secret",
+        "label": "primary elastic credential",
+      },
+      "primary_mailjet_key": {
+        "type": "secret",
+        "label": "primary mailjet credential",
+      },
+      "primary_mailjet_secret": {
+        "type": "secret",
+        "label": "primary mailjet secret",
+      },
+      "primary_mailersend_key": {
+        "type": "secret",
+        "label": "primary mailersend credential",
+      },
+      "primary_mandrill_key": {
+        "type": "secret",
+        "label": "primary mandrill credential",
+      },
+      "primary_smtp2go_key": {
+        "type": "secret",
+        "label": "primary smtp2go credential",
+      },
+      "primary_sparkpost_key": {
+        "type": "secret",
+        "label": "primary sparkpost credential",
+      },
+      "primary_gmail_key": {
+        "type": "secret",
+        "label": "primary gmail credential",
+      },
+      "primary_gmail_secret": {
+        "type": "secret",
+        "label": "primary gmail secret",
+      },
+      "primary_microsoft_key": {
+        "type": "secret",
+        "label": "primary microsoft credential",
+      },
+      "primary_microsoft_secret": {
+        "type": "secret",
+        "label": "primary microsoft secret",
+      },
+      "primary_ses_key": {
+        "type": "secret",
+        "label": "primary ses credential",
+      },
+      "primary_ses_secret": {
+        "type": "secret",
+        "label": "primary ses secret",
+      },
+      "primary_ses_sessionToken": {
+        "type": "secret",
+        "label": "primary AWS session token",
+      },
+      "backup_sendlayer_key": {
+        "type": "secret",
+        "label": "backup sendlayer credential",
+      },
+      "backup_smtpcom_key": {
+        "type": "secret",
+        "label": "backup smtpcom credential",
+      },
+      "backup_elastic_key": {
+        "type": "secret",
+        "label": "backup elastic credential",
+      },
+      "backup_mailjet_key": {
+        "type": "secret",
+        "label": "backup mailjet credential",
+      },
+      "backup_mailjet_secret": {
+        "type": "secret",
+        "label": "backup mailjet secret",
+      },
+      "backup_mailersend_key": {
+        "type": "secret",
+        "label": "backup mailersend credential",
+      },
+      "backup_mandrill_key": {
+        "type": "secret",
+        "label": "backup mandrill credential",
+      },
+      "backup_smtp2go_key": {
+        "type": "secret",
+        "label": "backup smtp2go credential",
+      },
+      "backup_sparkpost_key": {
+        "type": "secret",
+        "label": "backup sparkpost credential",
+      },
+      "backup_gmail_key": {
+        "type": "secret",
+        "label": "backup gmail credential",
+      },
+      "backup_gmail_secret": {
+        "type": "secret",
+        "label": "backup gmail secret",
+      },
+      "backup_microsoft_key": {
+        "type": "secret",
+        "label": "backup microsoft credential",
+      },
+      "backup_microsoft_secret": {
+        "type": "secret",
+        "label": "backup microsoft secret",
+      },
+      "backup_ses_key": {
+        "type": "secret",
+        "label": "backup ses credential",
+      },
+      "backup_ses_secret": {
+        "type": "secret",
+        "label": "backup ses secret",
+      },
+      "backup_ses_sessionToken": {
+        "type": "secret",
+        "label": "backup AWS session token",
       },
     },
   },

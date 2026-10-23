@@ -35,3 +35,13 @@ QuixMail intentionally rejects oversized messages (250,000 text characters,
 invalid addresses/control characters. Internationalized local parts and display-name
 recipient syntax are not accepted in v0.1.0; use plain ASCII addresses. Unicode
 sender display names are supported and serialized as JSON/form data.
+
+## Additional credential types
+
+Mailjet requires an API key and secret. SMTP.com requires the sender channel name.
+SparkPost has a US/EU selector. SES requires an AWS access key ID, secret key, region
+and optionally a session token. Gmail/Microsoft require your own OAuth application's
+client ID/secret and refresh token; Microsoft also requires a tenant. Blank secret
+inputs preserve saved values; Clear saved credential removes the selected provider's
+entire credential set. Credentials for a different provider remain available when
+switching back. The full consent and IAM setup instructions are in PROVIDERS.md.

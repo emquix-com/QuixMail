@@ -14,7 +14,9 @@ See [release evidence](docs/RELEASE.md) for remaining live-account and registry 
 
 ## What it does
 
-- Resend, Brevo, SendGrid, Mailgun (US/EU) and Postmark HTTPS APIs.
+- Sixteen HTTPS integrations: Resend, Brevo, SendGrid, Mailgun, Postmark, SendLayer,
+  SMTP.com, Elastic Email, Mailjet, MailerSend, Mandrill, SMTP2GO, SparkPost,
+  Gmail/Google Workspace, Microsoft 365/Outlook and Amazon SES.
 - Standard EmDash email pipeline, including authentication, recovery, invitations
   and plugin/contact-form messages routed through that pipeline.
 - Sender name/address, default Reply-To, text, HTML and visible CC recipients.
@@ -68,8 +70,13 @@ actual evidence. Unit/network fixtures are not substitutes for a real email acco
 There are no runtime npm dependencies in the bundled plugin. EmDash, its UI renderer
 and all build/test packages are development dependencies only.
 
+Gmail and Microsoft use your own OAuth app and administrator-provisioned refresh
+token. SES uses AWS API credentials and Web Crypto signing, not SMTP credentials.
+See [provider setup](docs/PROVIDERS.md). Zoho Mail is excluded because its documented
+send API does not expose the complete EmDash message contract.
+
 The current contract has no BCC, attachments, arbitrary headers or stable message
-identifier; QuixMail does not claim those features. Amazon SES, delivery webhooks,
+identifier; QuixMail does not claim those features. Zoho Mail, delivery webhooks,
 durable queues and analytics are deferred. See [roadmap](docs/ROADMAP.md).
 
 Screenshots are official Block Kit renderer previews captured from real sandbox
