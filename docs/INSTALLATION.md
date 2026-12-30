@@ -17,15 +17,10 @@ key list in a secret manager separately from the database.
 
 ## Registry installation (after approved publication)
 
-Open Plugins → registry, find QuixMail by Webtaculos, review permissions, install
+Open Plugins → registry, find @emquix.com/quixmail, review permissions, install
 and enable. Open QuixMail → Setup & providers, finish the wizard, then select
 QuixMail in Settings → Email. Use the standard Email test action and inspect the
 actual mailbox. A direct QuixMail test does not change transport selection.
-
-No public registry entry exists from this work. The `did:web:quixmail.invalid`
-identity is explicitly reserved for local review and must be replaced. Installing
-that identity into production would create a different namespace from the eventual
-published plugin; do not store production credentials under it.
 
 ## Local review
 
@@ -35,5 +30,5 @@ workerd runner, auth email generation and the production admin dispatcher.
 `npm run test:sandbox` runs the official Cloudflare sandbox harness with local D1
 and Worker Loader. Both use deterministic provider responses, not real sending.
 
-The registry archive is `dist/quixmail-0.1.0.tar.gz`; inspect it with
-`tar tzf dist/quixmail-0.1.0.tar.gz`. Never publish until docs/RELEASE.md gates pass.
+The registry archive is `dist/quixmail-1.0.0.tar.gz`; inspect it with
+`tar tzf dist/quixmail-1.0.0.tar.gz`. See docs/RELEASE.md for rollout checks.

@@ -1,3 +1,4 @@
+import { activity, period, since } from "./activity.js";
 import type { Block, BlockResponse, FormField } from "@emdash-cms/blocks";
 import type { SandboxedRouteContext } from "emdash/plugin";
 import {
@@ -62,6 +63,32 @@ const nav: Block = {
 const wrap = (blocks: Block[]): BlockResponse => ({
   blocks: [header("QuixMail"), nav, ...blocks],
 });
+function rank(id: string) {
+  return (
+    ({ resend: 0, brevo: 1, postmark: 2 } as Record<string, number>)[id] ?? 3
+  );
+}
+const setupTips: Record<string, string> = {
+  resend:
+    "Verify your sending domain in Domains. Create a sending key scoped to that domain in API Keys.",
+  brevo:
+    "Enable transactional email. Create a v3 API key in SMTP & API. An SMTP key will not work.",
+  postmark:
+    "Open your server’s API Tokens tab. Use its Server API token and confirm a sender signature.",
+  sendgrid:
+    "Create a restricted key with Mail Send permission and complete Sender Authentication.",
+  mailgun:
+    "Enter the sending domain and its matching US or EU region. Sandbox domains restrict recipients.",
+  ses: "Choose the region where the sender is verified. In the SES sandbox, verify the recipient too. Use AWS API credentials.",
+  mailjet:
+    "Use the API key and matching secret from the same account. Verify a sender address or domain.",
+  sparkpost:
+    "Use a key with Transmissions permission and select its US or EU endpoint.",
+  gmail:
+    "Use the Gmail send scope and a refresh token for the sending mailbox.",
+  microsoft:
+    "Grant delegated Mail.Send and offline access to your application.",
+};
 async function wizard(
   ctx: Context,
   slot: Slot,
@@ -78,19 +105,42 @@ async function wizard(
   if (step === 1) {
     blocks.push(
       section(
-        "Choose an HTTPS email provider. Your provider account and sending domain are managed directly with that provider.",
+        "Already use an email service? Select it below. For a new account, Resend, Brevo and Postmark offer a simple API key setup. For an SMTP host and port, use EmDash Settings → Email.",
       ),
-      section(`Current selection — ${p.label}: ${p.description}`),
+      {
+        type: "fields",
+        fields: [
+          {
+            label: "1 · Connect",
+            value: "Choose a provider and save credentials",
+          },
+          {
+            label: "2 · Verify",
+            value: "Set a verified sender and send a test",
+          },
+          {
+            label: "3 · Activate",
+            value: "Select QuixMail in Settings → Email",
+          },
+        ],
+      },
+      section(
+        slot === "backup"
+          ? "Choose a separate account. Backup runs only after a safe rejection. A timeout never triggers a second send."
+          : "Have your provider credentials and a verified sending address ready.",
+      ),
       form(
         [
           {
             type: "select",
             action_id: "provider",
             label: "Email provider",
-            options: providerIds.map((id) => ({
-              label: providers[id].label,
-              value: id,
-            })),
+            options: [...providerIds]
+              .sort((a, b) => rank(a) - rank(b))
+              .map((id) => ({
+                label: providers[id].label,
+                value: id,
+              })),
             initial_value: c.provider,
           },
         ],
@@ -101,9 +151,7 @@ async function wizard(
   }
   if (step === 2) {
     blocks.push(
-      section(
-        `Configure ${p.label} API access. Blank credentials preserve the saved value. Secret storage requires the site's EMDASH_ENCRYPTION_KEY; keep that key with protected backups.`,
-      ),
+      section(p.label + " · " + (setupTips[c.provider] ?? p.description)),
       {
         type: "actions",
         elements: [
@@ -112,6 +160,18 @@ async function wizard(
             label: `${p.label} setup documentation`,
             target: { kind: "external", url: p.docs },
           },
+          ...(c.provider === "resend"
+            ? [
+                {
+                  type: "link" as const,
+                  label: "Open API Keys",
+                  target: {
+                    kind: "external" as const,
+                    url: "https://resend.com/api-keys",
+                  },
+                },
+              ]
+            : []),
         ],
       },
       form(
@@ -213,6 +273,10 @@ async function wizard(
         "Save access & continue",
         `${prefix}access`,
       ),
+      {
+        type: "context",
+        text: "Blank fields keep saved credentials. Access checks use saved values. A send-only key can fail a read check and still send mail.",
+      },
       ...(isOAuth(c.provider)
         ? [
             section(
@@ -328,7 +392,18 @@ async function wizard(
   });
   return wrap(blocks);
 }
-async function overview(ctx: Context): Promise<BlockResponse> {
+type TestResult = { status: string; provider: string; timestamp: string };
+function testSummary(last: TestResult | null | undefined) {
+  return last
+    ? last.status +
+        " · " +
+        last.provider +
+        " · " +
+        last.timestamp.slice(0, 16).replace("T", " ") +
+        " UTC"
+    : "No test recorded";
+}
+async function overview(ctx: Context, days = 7): Promise<BlockResponse> {
   const primary = await configuration(ctx, "primary");
   const backup = await configuration(ctx, "backup");
   let status = "Not configured";
@@ -345,6 +420,7 @@ async function overview(ctx: Context): Promise<BlockResponse> {
     provider: string;
     timestamp: string;
   }>("state:lastTest:primary");
+  const backupTest = await ctx.kv.get<TestResult>("state:lastTest:backup");
   const seen = await ctx.kv.get<string>("state:lastPipelineInvocation");
   const recent = await ctx.storage.attempts!.query({
     orderBy: { timestamp: "desc" },
@@ -374,7 +450,32 @@ async function overview(ctx: Context): Promise<BlockResponse> {
     }
   }
   return wrap([
-    section("Reliable Email Delivery for EmDash · Webtaculos"),
+    {
+      type: "banner",
+      variant:
+        status === "Ready for testing" && last?.status.includes("Accepted")
+          ? "default"
+          : "alert",
+      title: !primary
+        ? "Connect your first provider"
+        : status !== "Ready for testing"
+          ? "Finish primary setup"
+          : !last
+            ? "Test your primary provider"
+            : last.status.includes("Accepted")
+              ? "Primary test accepted"
+              : "Review the last primary test",
+      description:
+        status !== "Ready for testing"
+          ? "Save credentials and a verified sender in Setup & providers."
+          : !last
+            ? "Send a direct test before selecting QuixMail in Settings → Email."
+            : last.status.includes("Accepted")
+              ? "Confirm inbox receipt, select QuixMail in Settings → Email and run the site test."
+              : "Check the attempt details in Logs before trying again.",
+    },
+    ...(await activity(ctx, days)),
+    header("Connections"),
     {
       type: "fields",
       fields: [
@@ -396,20 +497,44 @@ async function overview(ctx: Context): Promise<BlockResponse> {
         { label: "Backup configuration", value: backupStatus },
         {
           label: "Last primary test",
-          value: last
-            ? `${last.status} · ${last.provider} · ${last.timestamp}`
-            : "No test recorded",
+          value: testSummary(last),
         },
+        { label: "Last backup test", value: testSummary(backupTest) },
         { label: "Last pipeline invocation", value: seen ?? "Not observed" },
       ],
     },
     section(
       "Transport selection requires confirmation in Settings → Email. A saved configuration or successful direct test does not activate QuixMail.",
     ),
-    action(primary ? "Review setup" : "Start setup", "primary:step", 1),
+    {
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          label: primary ? "Review setup" : "Start setup",
+          action_id: "primary:step",
+          value: 1,
+        },
+        {
+          type: "button",
+          label: "Test primary",
+          action_id: "primary:step",
+          value: 4,
+        },
+        { type: "button", label: "Check sender DNS", action_id: "diagnostics" },
+      ],
+    },
     header("Recent attempts"),
     logTable(
-      recent.items.map((x) => record(x.data)),
+      recent.items.map((x) => ({
+        ...record(x.data),
+        details: {
+          type: "button",
+          label: "Details",
+          action_id: "attempt",
+          value: x.id,
+        },
+      })),
       undefined,
       "logs-page",
     ),
@@ -421,8 +546,17 @@ async function overview(ctx: Context): Promise<BlockResponse> {
         { key: "provider", label: "Provider" },
         { key: "status", label: "Outcome" },
         { key: "category", label: "Category" },
+        { key: "details", label: "Review", format: "element" },
       ],
-      rows: errors.items.map((x) => record(x.data)),
+      rows: errors.items.map((x) => ({
+        ...record(x.data),
+        details: {
+          type: "button",
+          label: "Details",
+          action_id: "attempt",
+          value: x.id,
+        },
+      })),
       page_action_id: "logs-page",
       empty_text: "No recent errors recorded.",
     },
@@ -457,11 +591,8 @@ function logTable(
       { key: "source", label: "Source" },
       { key: "provider", label: "Provider" },
       { key: "status", label: "Attempt" },
-      { key: "category", label: "Error category" },
-      { key: "code", label: "HTTP" },
-      { key: "messageId", label: "Provider ID" },
-      { key: "fallbackAttempted", label: "Backup attempted" },
-      { key: "finalOutcome", label: "Final outcome" },
+      { key: "slot", label: "Connection" },
+      { key: "details", label: "Review", format: "element" },
     ],
     rows,
     next_cursor: cursor,
@@ -479,20 +610,49 @@ const statuses = [
 ];
 async function logs(
   ctx: Context,
-  status = "",
+  filters: Record<string, unknown> = {},
   cursor?: string,
 ): Promise<BlockResponse> {
+  const status =
+    filters.status === "all" ? "" : string(filters.status ?? "", "Status", 40);
+  const provider =
+    filters.provider && filters.provider !== "all"
+      ? providerId(filters.provider)
+      : "";
+  const domain = filters.domain ? domainName(filters.domain) : "";
+  const days =
+    filters.days && filters.days !== "all" ? period(filters.days) : 0;
+  const from = days
+    ? filters.from
+      ? string(filters.from, "Date", 24)
+      : since(days)
+    : "";
+  if (
+    from &&
+    (!Number.isFinite(Date.parse(from)) ||
+      new Date(from).toISOString() !== from)
+  )
+    throw new InputError("Invalid date.");
+  const where = {
+    ...(status ? { status } : {}),
+    ...(provider ? { provider } : {}),
+    ...(domain ? { recipientDomain: domain } : {}),
+    ...(from ? { timestamp: { gte: from } } : {}),
+  };
   if (status && !statuses.includes(status))
     throw new InputError("Invalid log filter.");
   if (cursor && cursor.length > 4096) throw new InputError("Invalid cursor.");
   const result = await ctx.storage.attempts!.query({
-    ...(status ? { where: { status } } : {}),
+    where,
     orderBy: { timestamp: "desc" },
     limit: 20,
     ...(cursor ? { cursor } : {}),
   });
   return wrap([
     header("Email attempt logs"),
+    ...(Object.keys(where).length
+      ? [action("Reset filters", "logs-page")]
+      : []),
     form(
       [
         {
@@ -505,14 +665,58 @@ async function logs(
             ...statuses.map((value) => ({ value, label: value })),
           ],
         },
+        {
+          type: "select",
+          action_id: "provider",
+          label: "Provider",
+          initial_value: provider || "all",
+          options: [
+            { label: "All providers", value: "all" },
+            ...providerIds.map((value) => ({
+              value,
+              label: providers[value].label,
+            })),
+          ],
+        },
+        {
+          type: "select",
+          action_id: "days",
+          label: "Time range",
+          initial_value: days ? String(days) : "all",
+          options: [
+            { label: "All retained attempts", value: "all" },
+            { label: "Last 24 hours", value: "1" },
+            { label: "Last 7 days", value: "7" },
+            { label: "Last 30 days", value: "30" },
+          ],
+        },
+        {
+          type: "text_input",
+          action_id: "domain",
+          label: "Recipient domain (optional)",
+          initial_value: domain,
+        },
       ],
-      "Filter",
+      "Apply filters",
       "logs-filter",
     ),
     logTable(
-      result.items.map((x) => record(x.data)),
-      result.cursor,
-      `logs-page:${status || "all"}`,
+      result.items.map((x) => ({
+        ...record(x.data),
+        details: {
+          type: "button",
+          label: "Details",
+          action_id: "attempt",
+          value: x.id,
+        },
+      })),
+      result.cursor
+        ? JSON.stringify({
+            cursor: result.cursor,
+            filters: { status, provider, days, from, domain },
+          })
+        : undefined,
+      "logs-page:all",
     ),
     section(
       "Recent errors appear as categories, never raw provider responses. A write-ahead unknown record may represent an interrupted attempt. Consult provider activity before resending.",
@@ -553,7 +757,10 @@ async function logs(
     ),
   ]);
 }
-async function diagnostics(): Promise<BlockResponse> {
+async function diagnostics(ctx: Context): Promise<BlockResponse> {
+  const primary = await configuration(ctx, "primary");
+  const backup = await configuration(ctx, "backup");
+  const selected = new Set([primary?.provider, backup?.provider]);
   return wrap([
     header("DNS & sender diagnostics"),
     section(
@@ -561,11 +768,16 @@ async function diagnostics(): Promise<BlockResponse> {
     ),
     form(
       [
-        { type: "text_input", action_id: "domain", label: "Sender domain" },
+        {
+          type: "text_input",
+          action_id: "domain",
+          label: "Sender domain",
+          initial_value: primary?.senderEmail.split("@")[1] ?? "",
+        },
         {
           type: "text_input",
           action_id: "selector",
-          label: "Exact DKIM selector (optional; never guessed)",
+          label: "DKIM selector (optional)",
         },
       ],
       "Check public DNS",
@@ -574,16 +786,18 @@ async function diagnostics(): Promise<BlockResponse> {
     section(
       "SPF has a 10 DNS-lookup evaluation limit and must cover the envelope sender. Avoid multiple SPF policies. DKIM must match the provider’s selector and key. DMARC depends on aligned SPF or DKIM. DNS changes may take time to propagate. Provider verification status: not queried; check your provider dashboard.",
     ),
-    ...providerIds.map((id) => ({
-      type: "actions" as const,
-      elements: [
-        {
-          type: "link" as const,
-          label: `${providers[id].label} domain setup`,
-          target: { kind: "external" as const, url: providers[id].docs },
-        },
-      ],
-    })),
+    ...providerIds
+      .filter((id) => selected.has(id))
+      .map((id) => ({
+        type: "actions" as const,
+        elements: [
+          {
+            type: "link" as const,
+            label: `${providers[id].label} domain setup`,
+            target: { kind: "external" as const, url: providers[id].docs },
+          },
+        ],
+      })),
   ]);
 }
 async function page(ctx: Context, path: string): Promise<BlockResponse> {
@@ -622,7 +836,7 @@ async function page(ctx: Context, path: string): Promise<BlockResponse> {
       ),
     ]);
   if (path === "/logs") return logs(ctx);
-  if (path === "/diagnostics") return diagnostics();
+  if (path === "/diagnostics") return diagnostics(ctx);
   return overview(ctx);
 }
 export async function admin(
@@ -638,32 +852,81 @@ export async function admin(
       throw new InputError("Admin input exceeds 16 KiB.");
     const input = record(route.input);
     if (input.type === "page_load")
-      return page(ctx, string(input.page, "Page", 80));
+      return await page(ctx, string(input.page, "Page", 80));
     if (input.type !== "block_action" && input.type !== "form_submit")
       throw new InputError("Unsupported interaction.");
     const id = string(input.action_id, "Action", 100);
     const values = input.type === "form_submit" ? record(input.values) : {};
     if (id === "overview") return overview(ctx);
+    if (id === "activity") return await overview(ctx, period(input.value));
     if (id === "disable-backup") {
       await ctx.settings.delete("backup");
       await ctx.kv.delete("state:lastTest:backup");
       return page(ctx, "/setup");
     }
-    if (id === "logs-filter")
-      return logs(
-        ctx,
-        values.status === "all" ? "" : string(values.status, "Status", 40),
+    if (id === "attempt") {
+      const data = await ctx.storage.attempts!.get(
+        string(input.value, "Attempt ID", 100),
       );
-    if (id === "logs-page" || id.startsWith("logs-page:")) {
-      const status = id.split(":")[1] ?? "";
-      return logs(
+      if (!data) throw new InputError("This attempt is no longer in the log.");
+      const row = record(data);
+      const reason =
+        typeof row.category === "string" &&
+        Object.hasOwn(guidance, row.category)
+          ? guidance[row.category as keyof typeof guidance]
+          : guidance.unknown;
+      return wrap([
+        header("Attempt details"),
+        {
+          type: "banner",
+          variant: row.status === "Accepted" ? "default" : "alert",
+          title: String(row.status),
+          description:
+            row.status === "Accepted"
+              ? "Check the provider’s activity log for delivery or bounce information."
+              : reason,
+        },
+        {
+          type: "fields",
+          fields: Object.entries({
+            timestamp: "Time (UTC)",
+            provider: "Provider",
+            slot: "Connection",
+            source: "Source",
+            recipientDomain: "Recipient domain",
+            recipientCount: "Recipients",
+            category: "Error category",
+            code: "HTTP status",
+            messageId: "Provider ID",
+            correlationId: "Related attempt group",
+            fallbackAttempted: "Automatic backup",
+            finalOutcome: "Final outcome",
+          }).map(([key, label]) => ({ label, value: String(row[key] ?? "—") })),
+        },
+        ...(row.fallbackAttempted
+          ? [
+              section(
+                "The primary and backup share a group ID. Review both before resending.",
+              ),
+            ]
+          : []),
+        action("View all logs", "logs-page"),
+      ]);
+    }
+    if (id === "logs-filter") return await logs(ctx, values);
+    if (id === "logs-page" || id === "logs-page:all") {
+      if (!input.value) return await logs(ctx);
+      const encoded = string(record(input.value).cursor, "Page cursor", 5000);
+      let decoded;
+      try {
+        decoded = record(JSON.parse(encoded));
+      } catch {
+        throw new InputError("Invalid log page. Reopen Logs to restart.");
+      }
+      return await logs(
         ctx,
-        status === "all" ? "" : status,
-        input.value &&
-          typeof input.value === "object" &&
-          typeof record(input.value).cursor === "string"
-          ? (record(input.value).cursor as string)
-          : undefined,
+        record(decoded.filters),
+        string(decoded.cursor, "Page cursor", 4096),
       );
     }
     if (id === "retention") {
@@ -687,14 +950,36 @@ export async function admin(
       );
       return wrap([
         header("DNS observations"),
-        ...results.map((x) => section(`${x.check}: ${x.result}`)),
+        ...results.map((x) =>
+          section(
+            x.check +
+              " · " +
+              x.result +
+              " " +
+              (x.result.includes("unavailable") ||
+              x.result.startsWith("Record present")
+                ? ""
+                : x.check === "SPF"
+                  ? "Compare your existing SPF policy with the provider’s required entries. Keep a single policy."
+                  : x.check === "DKIM"
+                    ? "Check the selector and copy the provider’s exact DNS name and value."
+                    : "Review the TXT policy at _dmarc on the sending domain."),
+          ),
+        ),
+        ...(!values.selector
+          ? [
+              section(
+                "DKIM was skipped. Enter your provider’s selector to include it.",
+              ),
+            ]
+          : []),
         section(
           "Verified sender domain: not confirmed. Review the provider dashboard. DNS propagation and record correctness require additional checks.",
         ),
         action("Run another check", "diagnostics"),
       ]);
     }
-    if (id === "diagnostics") return diagnostics();
+    if (id === "diagnostics") return diagnostics(ctx);
     const [slotRaw, operation] = id.split(":");
     const slot = slotId(slotRaw);
     const old = (await configuration(ctx, slot)) ?? { ...emptyConfig };
@@ -702,13 +987,13 @@ export async function admin(
       const n = input.value;
       if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 5)
         throw new InputError("Invalid setup step.");
-      return wizard(ctx, slot, n);
+      return await wizard(ctx, slot, n);
     }
     if (operation === "provider") {
       const provider = providerId(values.provider);
       await ctx.settings.set(slot, { ...old, provider });
       await ctx.kv.delete(`state:lastTest:${slot}`);
-      return wizard(ctx, slot, 2);
+      return await wizard(ctx, slot, 2);
     }
     if (operation === "clear-key") {
       await ctx.settings.delete(keyName(slot, old.provider));
@@ -717,7 +1002,7 @@ export async function admin(
       if (old.provider === "ses")
         await ctx.settings.delete(`${slot}_ses_sessionToken`);
       await ctx.kv.delete(`state:lastTest:${slot}`);
-      return wizard(ctx, slot, 2);
+      return await wizard(ctx, slot, 2);
     }
     if (operation === "access") {
       const key = string(values.key ?? "", "API credential", 4096);
@@ -728,7 +1013,7 @@ export async function admin(
       let c: Configuration = old;
       if (old.provider === "mailgun" || old.provider === "sparkpost") {
         if (values.region !== "us" && values.region !== "eu")
-          throw new InputError("Select a Mailgun region.");
+          throw new InputError("Select a US or EU region.");
         c = {
           ...old,
           domain:
@@ -779,7 +1064,7 @@ export async function admin(
       if (key) await ctx.settings.set(keyName(slot, old.provider), key);
       await ctx.settings.set(slot, c);
       await ctx.kv.delete(`state:lastTest:${slot}`);
-      return wizard(ctx, slot, 3);
+      return await wizard(ctx, slot, 3);
     }
     if (operation === "sender") {
       const c = {
@@ -790,7 +1075,7 @@ export async function admin(
       };
       await ctx.settings.set(slot, c);
       await ctx.kv.delete(`state:lastTest:${slot}`);
-      return wizard(ctx, slot, 4);
+      return await wizard(ctx, slot, 4);
     }
     if (operation === "check") {
       await throttle(ctx);

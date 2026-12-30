@@ -4,7 +4,7 @@ const manifest = parse(await readFile("emdash-plugin.jsonc", "utf8"));
 const failures = [];
 if (!manifest.publisher || manifest.publisher.includes(".invalid"))
   failures.push(
-    "Replace the local review publisher with Webtaculos’s verified Atmosphere DID.",
+    "Replace the local review publisher with EmQuix’s verified Atmosphere DID.",
   );
 const evidence = JSON.parse(
   await readFile("docs/release-evidence.json", "utf8"),

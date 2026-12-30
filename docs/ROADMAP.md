@@ -1,6 +1,6 @@
 # Roadmap
 
-## v0.2.0 priorities
+## Post-launch priorities
 
 1. Complete real-account compatibility checks for every provider; preserve sanitized
    acceptance evidence and request/response fixtures without messages or credentials.

@@ -1,16 +1,19 @@
 # QuixMail
 
-**Reliable Email Delivery for EmDash** · Webtaculos · MIT · v0.1.0
+**Reliable Email Delivery for EmDash** · EmQuix · MIT · v1.0.0
 
 A free, genuinely sandboxed email transport for EmDash. Configure it entirely with
 native Block Kit admin pages. No QuixMail account, companion server, native package,
 SMTP sockets or licensing service is required. Provider accounts and their sending
 charges still apply.
 
-**Release status: local review candidate, not approved for public distribution.**
-The checked-in publisher DID uses the reserved `.invalid` domain for local builds.
-Replace it with the verified publisher identity before installation/publication.
-See [release evidence](docs/RELEASE.md) for remaining live-account and registry gates.
+![QuixMail](https://raw.githubusercontent.com/emquix-com/QuixMail/main/media/banner.webp)
+
+[Source](https://github.com/emquix-com/QuixMail) · [Report a vulnerability privately](https://github.com/emquix-com/QuixMail/security/advisories/new)
+
+**Publisher** — @emquix.com/quixmail
+
+Provider responses were simulated in local tests. Live sending and inbox receipt have not been verified. Confirm your setup with a controlled mailbox before routing authentication emails through QuixMail.
 
 ## What it does
 
@@ -24,6 +27,8 @@ See [release evidence](docs/RELEASE.md) for remaining live-account and registry 
 - Conservative backup delivery after explicit rejection; **no retry or failover
   after ambiguous timeouts, network errors or server failures**.
 - Encrypted API credentials using EmDash secret settings.
+- Activity charts for 24 hours, 7 days and 30 days, limited by retention.
+- Filter by provider, time, status and recipient domain. Open Details for troubleshooting steps.
 - Private, indexed, paginated attempt metadata; seven-day default retention.
 - Basic SPF, DKIM and DMARC observations over HTTPS DNS, with honest limitations.
 
@@ -37,7 +42,7 @@ persistent database and `EMDASH_ENCRYPTION_KEY`. Node runtime tests use
 `@emdash-cms/sandbox-workerd` 0.9.5. Local Cloudflare sandbox tests use the official
 `@emdash-cms/plugin-test` 0.2.10 harness. Other EmDash versions are not yet certified.
 
-After an approved registry publication:
+To configure QuixMail from the EmDash registry:
 
 1. Install QuixMail from the official EmDash registry and review its permissions.
 2. Open QuixMail → Setup & providers; choose a provider and enter its API credential.
@@ -62,11 +67,10 @@ npm run test:sandbox
 npm run release:check
 ```
 
-The last command intentionally fails until outstanding publication gates have
-actual evidence. Unit/network fixtures are not substitutes for a real email account.
+The last command reports outstanding release evidence, including deferred live testing. Unit/network fixtures are not substitutes for a real email account.
 
 `npm run bundle` uses the official pinned `emdash-plugin` CLI and creates
-`dist/quixmail-0.1.0.tar.gz`. Do not publish this review bundle with its local identity.
+`dist/quixmail-1.0.0.tar.gz`.
 There are no runtime npm dependencies in the bundled plugin. EmDash, its UI renderer
 and all build/test packages are development dependencies only.
 

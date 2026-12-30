@@ -135,6 +135,21 @@ it("persists filtered, paginated logs and clears them through authenticated Bloc
   });
   const next = more.blocks.find((b) => b.type === "table");
   expect(next?.type === "table" && next.rows).toHaveLength(4);
+  const filtered = await host.admin.submit("/logs", "logs-filter", {
+    provider: "resend",
+    domain: "EXAMPLE.com",
+    days: "7",
+    status: "Rejected",
+  });
+  const first = filtered.blocks.find((b) => b.type === "table");
+  if (first?.type !== "table") throw Error("Missing filtered table");
+  expect(first.rows).toHaveLength(20);
+  const page2 = await host.admin.act("/logs", first.page_action_id, {
+    value: { cursor: first.next_cursor },
+  });
+  expect(page2.blocks.find((b) => b.type === "table")?.rows).toHaveLength(4);
+  const details = await host.admin.act("/logs", "attempt", { value: "1" });
+  expect(JSON.stringify(details)).toContain("Attempt details");
   await host.admin.act("/logs", "clear-logs");
   expect(await host.inspect.storage.list("attempts")).toHaveLength(0);
 });
@@ -341,3 +356,35 @@ it.each([
     expect(stored).toMatchObject({ provider });
   },
 );
+it("counts retained attempts and backup use across periods without loading message bodies", async () => {
+  host = await createPluginRuntimeTestHost();
+  for (const [i, status] of [
+    "Accepted",
+    "Rejected",
+    "Delivery outcome unknown",
+    "Failed temporarily",
+    "Accepted",
+  ].entries()) {
+    await host.fixtures.plugin.storage("attempts", String(i), {
+      timestamp: new Date(
+        Date.now() - (i === 4 ? 2 * 86400000 : 60000),
+      ).toISOString(),
+      status,
+      slot: i === 0 ? "backup" : "primary",
+      fallbackAttempted: i === 0,
+      provider: "resend",
+      recipientDomain: "example.com",
+    });
+  }
+  const response = await host.admin.act("/overview", "activity", { value: 1 });
+  const stats = response.blocks.find((b) => b.type === "stats");
+  expect(stats?.items.map((i) => i.value)).toEqual([4, 1, 2, 1]);
+  expect(stats?.items[0]?.description).toContain("1 automatic");
+  const chart = response.blocks.find((b) => b.type === "chart");
+  if (chart?.config.chart_type !== "timeseries") throw Error("Missing chart");
+  expect(chart.config.series[0]?.data.reduce((sum, p) => sum + p[1], 0)).toBe(
+    4,
+  );
+  const week = await host.admin.loadPage("/overview");
+  expect(week.blocks.find((b) => b.type === "stats")?.items[0]?.value).toBe(5);
+});

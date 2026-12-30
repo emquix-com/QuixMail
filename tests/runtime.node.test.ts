@@ -5,7 +5,12 @@ import {
   EmDashRuntime,
   dispatchPluginApiRequest,
 } from "emdash/internal/plugin-test-runtime";
-import { OptionsRepository, UserRepository, type PluginManifest } from "emdash";
+import {
+  PluginStorageRepository,
+  OptionsRepository,
+  UserRepository,
+  type PluginManifest,
+} from "emdash";
 import { WorkerdSandboxRunner } from "@emdash-cms/sandbox-workerd";
 import { POST as magicLinkSend } from "emdash/internal/routes/api/auth/magic-link/send";
 import {
@@ -280,6 +285,41 @@ it("does not send when no transport is selected", async () => {
 });
 
 it("captures real sandbox admin responses for the official renderer screenshots", async () => {
+  // Seed the isolated in-memory runtime only. Render the same indexed queries as a site.
+  const store = new PluginStorageRepository(
+    runtime.db,
+    manifest.id,
+    "attempts",
+    ["timestamp"],
+  );
+  for (const [day, count] of [6, 14, 9, 17, 11, 8, 12].entries()) {
+    for (let i = 0; i < count; i++) {
+      const id = "sample-" + day + "-" + i;
+      const failed = i === 0 && day === 2;
+      const status = failed ? "Rejected" : "Accepted";
+      await store.put(id, {
+        timestamp: new Date(
+          Date.now() - (day * 24 + 1 + i) * 3600000,
+        ).toISOString(),
+        source: i % 2 ? "quixforms" : "system",
+        recipientDomain: "example.com",
+        recipientCount: 1,
+        provider: "resend",
+        slot: "primary",
+        fallbackAttempted: false,
+        status,
+        finalOutcome: status,
+        correlationId: id,
+        ...(failed ? { category: "invalid_sender", code: 422 } : { code: 200 }),
+      });
+    }
+  }
+  const test = await request({
+    type: "form_submit",
+    action_id: "primary:test",
+    values: { recipient: "admin@example.com" },
+  });
+  expect(await test.text()).toContain("Accepted");
   await mkdir("dev/ui/snapshots", { recursive: true });
   for (const [name, input] of Object.entries({
     setup: { type: "block_action", action_id: "primary:step", value: 1 },
@@ -292,6 +332,9 @@ it("captures real sandbox admin responses for the official renderer screenshots"
     const response = await request(input);
     expect(response.status).toBe(200);
     const body = await response.json();
+    expect(JSON.stringify(body.data)).not.toContain(
+      "Action could not complete",
+    );
     await writeFile(
       `dev/ui/snapshots/${name}.json`,
       JSON.stringify(body.data, null, 2),

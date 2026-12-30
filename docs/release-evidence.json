@@ -1,6 +1,6 @@
 {
-  "publisherOwnershipConfirmed": false,
-  "securityContactConfirmed": false,
+  "publisherOwnershipConfirmed": true,
+  "securityContactConfirmed": true,
   "realProviderAcceptanceAndInboxChecked": false,
   "registryInstallationVerified": false
 }

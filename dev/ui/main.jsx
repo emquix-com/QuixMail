@@ -12,10 +12,10 @@ fetch(`/snapshots/${page}.json`)
         <aside>
           <strong>EmDash</strong>
           <span>QuixMail</span>
-          <small>
+          <small style={{ marginTop: 0 }}>
             Block Kit preview
             <br />
-            Local review build
+            Sample data
           </small>
         </aside>
         <article>
@@ -30,7 +30,7 @@ fetch(`/snapshots/${page}.json`)
                   : "#"
             }
           />
-          <footer>QuixMail 0.1.0 · Webtaculos · Native EmDash Block Kit</footer>
+          <footer>QuixMail 1.0.0 · EmQuix · Native EmDash Block Kit</footer>
         </article>
       </main>,
     );

@@ -33,7 +33,7 @@ exact deletion-time SLA. The 5,000-record cap is soft under concurrent sends.
 QuixMail intentionally rejects oversized messages (250,000 text characters,
 500,000 HTML characters, 998 subject characters, at most 49 CC addresses) and
 invalid addresses/control characters. Internationalized local parts and display-name
-recipient syntax are not accepted in v0.1.0; use plain ASCII addresses. Unicode
+recipient syntax are not accepted in v1.0.0; use plain ASCII addresses. Unicode
 sender display names are supported and serialized as JSON/form data.
 
 ## Additional credential types
@@ -45,3 +45,9 @@ client ID/secret and refresh token; Microsoft also requires a tenant. Blank secr
 inputs preserve saved values; Clear saved credential removes the selected provider's
 entire credential set. Credentials for a different provider remain available when
 switching back. The full consent and IAM setup instructions are in PROVIDERS.md.
+
+## Activity and troubleshooting
+
+The dashboard counts individual attempts, including tests and automatic backups. Its acceptance percentage divides accepted attempts by all retained attempts in the selected window, including unknown outcomes. Logging must be enabled. Time windows are rolling and limited by retention and the record cap.
+
+In Logs, combine time, provider, exact recipient domain and outcome filters. Open Details to compare the attempt with the final result and match primary and backup records by group ID. Review provider activity before resending an uncertain attempt. Diagnostics starts with your primary sender domain and only queries DNS when you submit the form.

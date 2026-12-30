@@ -1,10 +1,17 @@
 {
   "name": "quixmail",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "author": "Webtaculos",
+  "author": {
+    "name": "EmQuix",
+    "url": "https://emquix.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emquix-com/QuixMail.git"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",

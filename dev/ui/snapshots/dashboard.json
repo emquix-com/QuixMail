@@ -50,8 +50,92 @@
       ]
     },
     {
-      "type": "section",
-      "text": "Reliable Email Delivery for EmDash · Webtaculos"
+      "type": "banner",
+      "variant": "default",
+      "title": "Primary test accepted",
+      "description": "Confirm inbox receipt, select QuixMail in Settings → Email and run the site test."
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "label": "24 hours",
+          "action_id": "activity",
+          "value": 1,
+          "style": "secondary"
+        },
+        {
+          "type": "button",
+          "label": "7 days",
+          "action_id": "activity",
+          "value": 7,
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "label": "30 days",
+          "action_id": "activity",
+          "value": 30,
+          "style": "secondary"
+        }
+      ]
+    },
+    {
+      "type": "stats",
+      "items": [
+        {
+          "label": "Attempts",
+          "value": 81,
+          "description": "0 automatic backups"
+        },
+        {
+          "label": "Accepted",
+          "value": 80,
+          "description": "98.8% of attempts"
+        },
+        {
+          "label": "Failed",
+          "value": 1,
+          "description": "Confirmed failures"
+        },
+        {
+          "label": "Unknown",
+          "value": 0,
+          "description": "Check provider activity"
+        }
+      ]
+    },
+    {
+      "type": "context",
+      "text": "Counts include direct tests and separate backup attempts. Acceptance does not confirm inbox delivery."
+    },
+    {
+      "type": "chart",
+      "config": {
+        "chart_type": "timeseries",
+        "style": "bar",
+        "height": 200,
+        "series": [
+          {
+            "name": "Attempts per 24 hours",
+            "color": "#147968",
+            "data": [
+              [1798025703684, 12],
+              [1798112103684, 8],
+              [1798198503684, 11],
+              [1798284903684, 17],
+              [1798371303684, 9],
+              [1798457703684, 14],
+              [1798544103684, 10]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "header",
+      "text": "Connections"
     },
     {
       "type": "fields",
@@ -78,11 +162,15 @@
         },
         {
           "label": "Last primary test",
+          "value": "Test succeeded — Accepted · resend · 2026-12-30 11:35 UTC"
+        },
+        {
+          "label": "Last backup test",
           "value": "No test recorded"
         },
         {
           "label": "Last pipeline invocation",
-          "value": "2026-10-23T17:39:07.895Z"
+          "value": "2026-12-30T11:35:03.591Z"
         }
       ]
     },
@@ -98,6 +186,17 @@
           "label": "Review setup",
           "action_id": "primary:step",
           "value": 1
+        },
+        {
+          "type": "button",
+          "label": "Test primary",
+          "action_id": "primary:step",
+          "value": 4
+        },
+        {
+          "type": "button",
+          "label": "Check sender DNS",
+          "action_id": "diagnostics"
         }
       ]
     },
@@ -129,33 +228,43 @@
           "label": "Attempt"
         },
         {
-          "key": "category",
-          "label": "Error category"
+          "key": "slot",
+          "label": "Connection"
         },
         {
-          "key": "code",
-          "label": "HTTP"
-        },
-        {
-          "key": "messageId",
-          "label": "Provider ID"
-        },
-        {
-          "key": "fallbackAttempted",
-          "label": "Backup attempted"
-        },
-        {
-          "key": "finalOutcome",
-          "label": "Final outcome"
+          "key": "details",
+          "label": "Review",
+          "format": "element"
         }
       ],
       "rows": [
         {
-          "timestamp": "2026-10-23T17:39:07.873Z",
+          "timestamp": "2026-12-30T11:35:03.619Z",
+          "recipientDomain": "example.com",
+          "recipientCount": 1,
+          "source": "quixmail-test",
+          "correlationId": "d26b3589-30fb-45fe-a3b9-14a557a91c98",
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "finalOutcome": "Accepted",
+          "status": "Accepted",
+          "safeFallback": false,
+          "code": 200,
+          "messageId": "node-provider-id",
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "8624ebff-b02c-4467-a452-bc27f8e68858"
+          }
+        },
+        {
+          "timestamp": "2026-12-30T11:35:03.579Z",
           "recipientDomain": "example.com",
           "recipientCount": 2,
           "source": "contact-form",
-          "correlationId": "37a04a4b-ca69-40e0-b512-93a6d9e86061",
+          "correlationId": "1c2eb210-3766-4988-88e4-e92d95291fe0",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,
@@ -163,14 +272,20 @@
           "status": "Accepted",
           "safeFallback": false,
           "code": 200,
-          "messageId": "node-provider-id"
+          "messageId": "node-provider-id",
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "f212d774-02bb-4c57-b344-f2e3a2b3a5ed"
+          }
         },
         {
-          "timestamp": "2026-10-23T17:39:07.830Z",
+          "timestamp": "2026-12-30T11:35:03.544Z",
           "recipientDomain": "example.com",
           "recipientCount": 1,
           "source": "admin",
-          "correlationId": "1b9397db-efce-4250-a484-3db420e9ac74",
+          "correlationId": "8ff8701d-ad34-476c-9d91-85157a23f19b",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,
@@ -178,14 +293,20 @@
           "status": "Accepted",
           "safeFallback": false,
           "code": 200,
-          "messageId": "node-provider-id"
+          "messageId": "node-provider-id",
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "65ca686f-e076-4745-bf5c-6c54c932e2ab"
+          }
         },
         {
-          "timestamp": "2026-10-23T17:39:07.762Z",
+          "timestamp": "2026-12-30T11:35:03.506Z",
           "recipientDomain": "example.com",
           "recipientCount": 1,
           "source": "system",
-          "correlationId": "c85acdbd-7ea8-40f8-9f91-96766af4526f",
+          "correlationId": "f769e856-243a-4b85-8e6e-42d4594e30d6",
           "provider": "resend",
           "slot": "primary",
           "fallbackAttempted": false,
@@ -193,7 +314,32 @@
           "status": "Accepted",
           "safeFallback": false,
           "code": 200,
-          "messageId": "node-provider-id"
+          "messageId": "node-provider-id",
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "0a6d1f3e-d787-4c86-851c-ef1a6cd27e17"
+          }
+        },
+        {
+          "timestamp": "2026-12-30T10:35:03.596Z",
+          "source": "system",
+          "recipientDomain": "example.com",
+          "recipientCount": 1,
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "status": "Accepted",
+          "finalOutcome": "Accepted",
+          "correlationId": "sample-0-0",
+          "code": 200,
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "sample-0-0"
+          }
         }
       ],
       "page_action_id": "logs-page",
@@ -221,9 +367,35 @@
         {
           "key": "category",
           "label": "Category"
+        },
+        {
+          "key": "details",
+          "label": "Review",
+          "format": "element"
         }
       ],
-      "rows": [],
+      "rows": [
+        {
+          "timestamp": "2026-12-28T10:35:03.599Z",
+          "source": "system",
+          "recipientDomain": "example.com",
+          "recipientCount": 1,
+          "provider": "resend",
+          "slot": "primary",
+          "fallbackAttempted": false,
+          "status": "Rejected",
+          "finalOutcome": "Rejected",
+          "correlationId": "sample-2-0",
+          "category": "invalid_sender",
+          "code": 422,
+          "details": {
+            "type": "button",
+            "label": "Details",
+            "action_id": "attempt",
+            "value": "sample-2-0"
+          }
+        }
+      ],
       "page_action_id": "logs-page",
       "empty_text": "No recent errors recorded."
     },

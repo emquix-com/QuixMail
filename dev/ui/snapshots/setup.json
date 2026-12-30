@@ -55,11 +55,28 @@
     },
     {
       "type": "section",
-      "text": "Choose an HTTPS email provider. Your provider account and sending domain are managed directly with that provider."
+      "text": "Already use an email service? Select it below. For a new account, Resend, Brevo and Postmark offer a simple API key setup. For an SMTP host and port, use EmDash Settings → Email."
+    },
+    {
+      "type": "fields",
+      "fields": [
+        {
+          "label": "1 · Connect",
+          "value": "Choose a provider and save credentials"
+        },
+        {
+          "label": "2 · Verify",
+          "value": "Set a verified sender and send a test"
+        },
+        {
+          "label": "3 · Activate",
+          "value": "Select QuixMail in Settings → Email"
+        }
+      ]
     },
     {
       "type": "section",
-      "text": "Current selection — Resend: A focused transactional email API with domain verification."
+      "text": "Have your provider credentials and a verified sending address ready."
     },
     {
       "type": "form",
@@ -78,16 +95,16 @@
               "value": "brevo"
             },
             {
+              "label": "Postmark",
+              "value": "postmark"
+            },
+            {
               "label": "SendGrid",
               "value": "sendgrid"
             },
             {
               "label": "Mailgun",
               "value": "mailgun"
-            },
-            {
-              "label": "Postmark",
-              "value": "postmark"
             },
             {
               "label": "SendLayer",

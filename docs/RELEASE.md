@@ -1,15 +1,16 @@
 # Release procedure and evidence
 
-This repository prepares **QuixMail 0.1.0** as a local review candidate. It is not yet
-production-approved. Do not publish the local `did:web:quixmail.invalid` identity.
-The official CLI accepts its syntax for local builds; that is not publisher proof.
+QuixMail 1.0.0 targets @emquix.com/quixmail. The active CLI identity matches the QuixForms publisher DID. Verify it again before submission.
 
-## Required before first public release
+## Before submission
 
-- Confirm Webtaculos's Atmosphere handle/DID. Replace the review publisher field.
-- Source is pushed to the private alexandru-b/QuixMail repository. Before public
-  distribution, confirm repository visibility and an operational security contact;
-  the planned GitHub advisory URL is not yet confirmed for outside reporters.
+- Public repository [emquix-com/QuixMail](https://github.com/emquix-com/QuixMail). The GitHub API confirmed private vulnerability reporting and the public security page displayed the reporting action.
+- Run the local checks. The release owner approved deferring live provider checks until after publication. The full evidence report will show deferred checks until verified.
+
+## Follow-up verification
+
+Live delivery testing was deferred by the project owner. Keep its evidence flag false until complete. Registry installation is checked after publication.
+
 - Use a nonproduction provider key stored through EmDash's encrypted settings, a
   verified sender and controlled mailbox. Exercise a core-generated magic link,
   standard Email test, plugin message with CC/text/HTML, invalid credential, rejected
@@ -30,12 +31,12 @@ npm run test:sandbox
 npm run format:check
 npm audit
 npm run release:check
-sha256sum dist/quixmail-0.1.0.tar.gz
-tar tzf dist/quixmail-0.1.0.tar.gz
+sha256sum dist/quixmail-1.0.0.tar.gz
+tar tzf dist/quixmail-1.0.0.tar.gz
 ```
 
-`release:check` intentionally reports pending ownership/live-account/registry gates.
-No publish step appears in CI. After explicit approval and successful gates, sign in
+`release:check` reports missing evidence across both stages.
+No publish step appears in CI. After explicit approval and pre-submission checks, sign in
 with `npx emdash-plugin login <publisher-handle>`, confirm `whoami`, rebuild and
 review the archive, then use the official `emdash-plugin publish`. Publication is
 an external action and has not been executed here. Because registry installation
@@ -54,7 +55,7 @@ Official @emdash-cms/plugin-test runs the production Cloudflare runner/PluginBri
 with local D1 and Worker Loader: admin rendering, route authorization, settings
 restart persistence, HTTP serialization, logs and pagination. It is not a deployed
 Cloudflare test; no deployment credential was available. Local runner tests do not
-replace the live provider account gate.
+establish live provider delivery.
 
 Screenshot capture uses real sandbox admin responses in the official BlockRenderer.
 The small `dev/ui` shell is a development-only preview, not a plugin frontend or a
